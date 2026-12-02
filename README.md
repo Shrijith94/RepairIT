@@ -21,6 +21,11 @@ Module ALTN71 – EFREI 2026-2027.
 - Tests unitaires des services qui reprensentent la partie métier de l'application (xUnit, FluentAssertions, base EF Core en mémoire)
 - Injection des dépendances, logging et configuration (`appsettings.json`)
 
+## Contenu de la V2
+
+- EF Core sur PostgreSQL (port 5432), lancé avec Docker (`docker-compose.yml`)
+- Une base par microservice : `repairit_catalog` (CatalogService) et `repairit_users` (UserService)
+
 ## Projets
 
 | Projet | Rôle | URL (profil http) |
@@ -39,6 +44,16 @@ Dans chaque projet, le code se trouve dans un dossier `src/` (par exemple `Repai
 
 ## Lancement
 
+Prérequis : Docker Desktop et .NET 10
+
+Démarrer PostgreSQL :
+
+```bat
+docker compose up -d
+```
+
+Lancer tous les projets :
+
 ```bat
 ./repairIT.bat
 ```
@@ -54,10 +69,11 @@ Pour les tests : `dotnet test RepairIT.slnx`
 - **Configuration** : chaîne de connexion dans `ConnectionStrings`, options d'initialisation dans la section `Database` (classe `DatabaseOptions`).
 - **Logging** : `ILogger<T>` dans les controllers pour gérer les logs API dans la console du terminal.
 - **Initialisation de la base** : au démarrage, `Database.Migrate()` applique les migrations en attente (et crée la base si besoin), puis des données de démonstration sont insérées si la table est vide.
-- **Une base par microservice** : chaque service a son propre `DbContext` (`CatalogDbContext`, `UserDbContext`) dans `src/Data` et son propre fichier SQLite (`catalog.db`, `users.db`). Un service ne lit jamais la base d'un autre.
+- **Une base par microservice** : chaque service a son propre `DbContext` (`CatalogDbContext`, `UserDbContext`) dans `src/Data` et sa propre base sur le serveur PostgreSQL (`repairit_catalog`, `repairit_users`). Un service ne lit jamais la base d'un autre.
+- **PostgreSQL avec Docker** : `docker-compose.yml` lance un conteneur postgres sur le port 5432, avec un volume pour garder les données.
 
 ```json
-"ConnectionStrings": { "CatalogDb": "Data Source=catalog.db" },
+"ConnectionStrings": { "CatalogDb": "Host=localhost;Port=5432;Database=repairit_catalog;Username=root;Password=root" },
 "Database": {
   "RecreerAuDemarrage": false,
   "InsererDonneesInitiales": true
