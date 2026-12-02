@@ -3,6 +3,14 @@
 Application de vente et de réparation d'ordinateurs en microservices ASP.NET Core (.NET 10).
 Module ALTN71 – EFREI 2026-2027.
 
+## Équipe
+
+| Membre |
+|---|
+| Davis YU |
+| Shrijith SANTHAKUMAR |
+| Leonardo MOLAWKA |
+
 ## Contenu de la V1
 
 - Création de la solution `RepairIT.slnx` et des projets (front et APIs)
@@ -23,6 +31,7 @@ Module ALTN71 – EFREI 2026-2027.
 | `RepairIT.RepairService` | API réparations | http://localhost:5259 |
 | `RepairIT.SalesService` | API ventes | http://localhost:5089 |
 | `RepairIT.AuthentificationService` | API authentification | http://localhost:5006 |
+| `RepairIT.Gateway` | Passerelle d'API (configurée en V4) | http://localhost:5161 |
 | `RepairIT.Shared` | Modèles, enums, DTO et options partagés | – |
 | `RepairIT.Tests` | Tests unitaires | – |
 
