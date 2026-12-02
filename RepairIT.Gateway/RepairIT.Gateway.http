@@ -1,0 +1,6 @@
+@RepairIT.Gateway_HostAddress = http://localhost:5161
+
+GET {{RepairIT.Gateway_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
