@@ -9,9 +9,9 @@ var builder = WebApplication.CreateBuilder(args);
 // Configuration
 builder.Services.Configure<DatabaseOptions>(builder.Configuration.GetSection(DatabaseOptions.Section));
 
-// EF Core + SQLite (une base par microservice)
+// EF Core + PostgreSQL (une base par microservice)
 builder.Services.AddDbContext<UserDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("UserDb")));
+    options.UseNpgsql(builder.Configuration.GetConnectionString("UserDb")));
 
 // Injection des dépendances
 builder.Services.AddScoped<UserDbInitializer>();
