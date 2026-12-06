@@ -36,6 +36,7 @@ public class ReparationService(RepairDbContext context) : IReparationService
             Description = requete.Description,
             Montant = requete.Montant,
             ClientId = requete.ClientId,
+            OrdinateurId = requete.OrdinateurId,
             UtilisateurId = requete.UtilisateurId,
             Statut = StatutReparation.EnAttente,
             DateDepot = DateTime.UtcNow

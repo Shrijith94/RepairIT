@@ -18,5 +18,8 @@ public class ReparationRequest
     public int ClientId { get; set; }
 
     [Range(1, int.MaxValue)]
+    public int OrdinateurId { get; set; }
+
+    [Range(1, int.MaxValue)]
     public int UtilisateurId { get; set; }
 }

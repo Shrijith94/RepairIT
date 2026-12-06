@@ -20,8 +20,8 @@ public class RepairDbInitializer(
             return;
         }
         context.Reparations.AddRange(
-            new Reparation { Type = TypeReparation.ChangementEcran, Description = "Remplacement de l'écran", Montant = 120, Statut = StatutReparation.EnCours, DateDepot = DateTime.UtcNow, ClientId = 1, UtilisateurId = 1 },
-            new Reparation { Type = TypeReparation.ChangementBatterie, Description = "Changement de la batterie", Montant = 80, Statut = StatutReparation.Termine, DateDepot = DateTime.UtcNow.AddDays(-3), DateCloture = DateTime.UtcNow, ClientId = 2, UtilisateurId = 2 });
+            new Reparation { Type = TypeReparation.ChangementEcran, Description = "Remplacement de l'écran", Montant = 120, Statut = StatutReparation.EnCours, DateDepot = DateTime.UtcNow, ClientId = 1, OrdinateurId = 2, UtilisateurId = 1 },
+            new Reparation { Type = TypeReparation.ChangementBatterie, Description = "Changement de la batterie", Montant = 80, Statut = StatutReparation.Termine, DateDepot = DateTime.UtcNow.AddDays(-3), DateCloture = DateTime.UtcNow, ClientId = 2, OrdinateurId = 1, UtilisateurId = 2 });
         await context.SaveChangesAsync();
         logger.LogInformation("Base des réparations initialisée avec des réparations de démonstration");
     }

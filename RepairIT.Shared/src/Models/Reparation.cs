@@ -13,5 +13,6 @@ public class Reparation
     public DateTime DateDepot { get; set; }
     public DateTime? DateCloture { get; set; }
     public int ClientId { get; set; }
+    public int OrdinateurId { get; set; }
     public int UtilisateurId { get; set; }
 }

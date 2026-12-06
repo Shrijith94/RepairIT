@@ -51,6 +51,9 @@ namespace RepairIT.RepairService.Migrations
                         .HasPrecision(10, 2)
                         .HasColumnType("numeric(10,2)");
 
+                    b.Property<int>("OrdinateurId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Statut")
                         .IsRequired()
                         .HasMaxLength(20)

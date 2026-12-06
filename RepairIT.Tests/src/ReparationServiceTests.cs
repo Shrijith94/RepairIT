@@ -17,6 +17,7 @@ public class ReparationServiceTests
         Description = "Remplacement de l'écran",
         Montant = 120m,
         ClientId = 1,
+        OrdinateurId = 3,
         UtilisateurId = 1
     };
 
@@ -26,6 +27,7 @@ public class ReparationServiceTests
         var reparation = await _service.EnregistrerReparationAsync(_ecran);
 
         reparation.Statut.Should().Be(StatutReparation.EnAttente);
+        reparation.OrdinateurId.Should().Be(3);
     }
 
     [Fact]

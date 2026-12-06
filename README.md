@@ -26,7 +26,7 @@ Module ALTN71 – EFREI 2026-2027.
 - EF Core sur PostgreSQL (port 5432), lancé avec Docker (`docker-compose.yml`)
 - Une seule base `repairit` pour tout le projet, avec des tables propres à chaque microservice
 - Gestion des clients (`RepairIT.CustomerService`) : ajout, modification, export CSV
-- Gestion des réparations (`RepairIT.RepairService`) : enregistrement, cloture, archivage. Chaque réparation garde le client (`ClientId`) et l'utilisateur qui l'a faite (`UtilisateurId`)
+- Gestion des réparations (`RepairIT.RepairService`) : enregistrement, cloture, archivage. Chaque réparation garde le client (`ClientId`), l'ordinateur réparé (`OrdinateurId`) et l'utilisateur qui l'a faite (`UtilisateurId`)
 - Tests unitaires des nouveaux services
 
 ## Projets
@@ -108,6 +108,71 @@ Base `repairit` :
 | UserService | `Utilisateurs` |
 | CustomerService | `Clients` |
 | RepairService | `Reparations` |
+
+Les modèles sont dans `RepairIT.Shared/src/Models`. Les enums sont stockés en texte (ex. `"EnCours"`) et les dates en UTC.
+
+Les services ne partagent pas de clés étrangères en base : `ClientId`, `OrdinateurId` et `UtilisateurId` d'une réparation sont de simples identifiants qui renvoient vers les tables des autres microservices.
+
+**Ordinateurs** (CatalogService)
+
+| Colonne | Type | Contraintes |
+|---|---|---|
+| `Id` | int | clé primaire, auto-incrémentée |
+| `Nom` | texte | obligatoire, 100 caractères max |
+| `Marque` | texte | obligatoire, 50 caractères max |
+| `Processeur` | texte | obligatoire, 100 caractères max |
+| `RamGo` | int | |
+| `StockageGo` | int | |
+| `Type` | enum `TypeOrdinateur` | `Portable`, `Fixe`, `Serveur` |
+| `Etat` | enum `EtatOrdinateur` | `Neuf`, `Reconditionne`, `Occasion` |
+| `Prix` | décimal (10,2) | |
+| `QuantiteEnStock` | int | |
+| `DateAjout` | date | |
+
+**Utilisateurs** (UserService)
+
+| Colonne | Type | Contraintes |
+|---|---|---|
+| `Id` | int | clé primaire, auto-incrémentée |
+| `UserIdKeycloak` | texte | obligatoire, 100 caractères max, `"non-associe"` par défaut |
+| `Nom` | texte | obligatoire, 100 caractères max |
+| `Prenom` | texte | obligatoire, 100 caractères max |
+| `Email` | texte | obligatoire, 200 caractères max |
+| `Role` | enum `RoleUtilisateur` | `Gestionnaire`, `Administrateur` |
+| `EstActif` | booléen | `true` par défaut |
+| `DateCreation` | date | |
+
+Aucun mot de passe n'est stocké : l'authentification sera gérée par Keycloak.
+
+**Clients** (CustomerService)
+
+| Colonne | Type | Contraintes |
+|---|---|---|
+| `Id` | int | clé primaire, auto-incrémentée |
+| `Nom` | texte | obligatoire, 100 caractères max |
+| `Prenom` | texte | obligatoire, 100 caractères max |
+| `Telephone` | texte | obligatoire, 20 caractères max |
+| `AdressePostale` | texte | obligatoire, 250 caractères max |
+| `Email` | texte | facultatif, 150 caractères max |
+| `DateCreation` | date | |
+
+**Reparations** (RepairService)
+
+| Colonne | Type | Contraintes |
+|---|---|---|
+| `Id` | int | clé primaire, auto-incrémentée |
+| `Type` | enum `TypeReparation` | `Diagnostic`, `ReinstallationWindows`, `NettoyageComplet`, `ChangementEcran`, `ChangementSsd`, `ChangementRam`, `ChangementBatterie`, `SuppressionVirus`, `RecuperationDonnees` |
+| `Description` | texte | obligatoire, 500 caractères max |
+| `Montant` | décimal (10,2) | |
+| `Statut` | enum `StatutReparation` | `EnAttente`, `Diagnostic`, `EnCours`, `Termine`, `Livre`, `Annule` |
+| `EstArchivee` | booléen | `false` à la création |
+| `DateDepot` | date | |
+| `DateCloture` | date | facultative, remplie à la clôture |
+| `ClientId` | int | identifiant du client (CustomerService) |
+| `OrdinateurId` | int | identifiant de l'ordinateur (CatalogService) |
+| `UtilisateurId` | int | identifiant de l'utilisateur qui a enregistré la réparation (UserService) |
+
+Cycle de vie d'une réparation : elle est créée en `EnAttente`, la clôture la passe en `Termine` (avec `DateCloture`), puis une réparation `Termine`, `Livre` ou `Annule` peut être archivée (`EstArchivee = true`). L'archivage est un indicateur séparé du statut, pour garder l'information de fin de la réparation.
 
 ## Endpoints
 
