@@ -1,0 +1,65 @@
+using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
+using RepairIT.RepairService.Data;
+using RepairIT.RepairService.Services;
+using RepairIT.Shared.Dtos;
+using RepairIT.Shared.Enums;
+
+namespace RepairIT.Tests;
+public class ReparationServiceTests
+{
+    private readonly ReparationService _service = new(new RepairDbContext(
+        new DbContextOptionsBuilder<RepairDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options));
+
+    private readonly ReparationRequest _ecran = new()
+    {
+        Description = "Remplacement de l'écran",
+        Montant = 120m,
+        ClientId = 1,
+        UtilisateurId = 1
+    };
+
+    [Fact]
+    public async Task EnregistrerUneReparation()
+    {
+        var reparation = await _service.EnregistrerReparationAsync(_ecran);
+
+        reparation.Statut.Should().Be(StatutReparation.EnCours);
+    }
+
+    [Fact]
+    public async Task CloturerPuisArchiverUneReparation()
+    {
+        var reparation = await _service.EnregistrerReparationAsync(_ecran);
+
+        await _service.CloturerReparationAsync(reparation.Id);
+        await _service.ArchiverReparationAsync(reparation.Id);
+
+        reparation.Statut.Should().Be(StatutReparation.Archivee);
+        reparation.DateCloture.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task OnNePeutPasArchiverUneReparationEnCours()
+    {
+        var reparation = await _service.EnregistrerReparationAsync(_ecran);
+
+        var refuse = false;
+        try
+        {
+            await _service.ArchiverReparationAsync(reparation.Id);
+        }
+        catch (InvalidOperationException)
+        {
+            refuse = true;
+        }
+
+        refuse.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task CloturerUneReparationQuiNExistePas()
+    {
+        (await _service.CloturerReparationAsync(42)).Should().BeNull();
+    }
+}
