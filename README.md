@@ -1,4 +1,4 @@
-# RepairIT – Version 1
+# RepairIT – Version 2
 
 Application de vente et de réparation d'ordinateurs en microservices ASP.NET Core (.NET 10).
 Module ALTN71 – EFREI 2026-2027.
@@ -25,6 +25,9 @@ Module ALTN71 – EFREI 2026-2027.
 
 - EF Core sur PostgreSQL (port 5432), lancé avec Docker (`docker-compose.yml`)
 - Une seule base `repairit` pour tout le projet, avec des tables propres à chaque microservice
+- Gestion des clients (`RepairIT.CustomerService`) : ajout, modification, export CSV
+- Gestion des réparations (`RepairIT.RepairService`) : enregistrement, cloture, archivage. Chaque réparation garde le client (`ClientId`) et l'utilisateur qui l'a faite (`UtilisateurId`)
+- Tests unitaires des nouveaux services
 
 ## Projets
 
@@ -33,7 +36,8 @@ Module ALTN71 – EFREI 2026-2027.
 | `RepairIT.Client` | Front Blazor WebAssembly| http://localhost:5228 |
 | `RepairIT.CatalogService` | API CRUD ordinateurs | http://localhost:5234/swagger |
 | `RepairIT.UserService` | API utilisateurs | http://localhost:5005/swagger |
-| `RepairIT.RepairService` | API réparations | http://localhost:5259 |
+| `RepairIT.CustomerService` | API clients | http://localhost:5007/swagger |
+| `RepairIT.RepairService` | API réparations | http://localhost:5259/swagger |
 | `RepairIT.SalesService` | API ventes | http://localhost:5089 |
 | `RepairIT.AuthentificationService` | API authentification | http://localhost:5006 |
 | `RepairIT.Gateway` | Passerelle d'API (configurée en V4) | http://localhost:5161 |
@@ -46,19 +50,13 @@ Dans chaque projet, le code se trouve dans un dossier `src/` (par exemple `Repai
 
 Prérequis : Docker Desktop et .NET 10
 
-Démarrer PostgreSQL :
-
-```bat
-docker compose up -d
-```
-
 Lancer tous les projets :
 
 ```bat
 ./repairIT.bat
 ```
 
-Le script compile la solution et lance chaque projet dans sa propre fenêtre. Les API se testent avec Swagger.
+Le script démarre PostgreSQL (`docker compose up -d`), compile la solution et lance chaque projet dans sa propre fenêtre. Les API se testent avec Swagger.
 
 Pour les tests : `dotnet test RepairIT.slnx`
 
@@ -69,7 +67,7 @@ Pour les tests : `dotnet test RepairIT.slnx`
 - **Configuration** : chaîne de connexion dans `ConnectionStrings`, options d'initialisation dans la section `Database` (classe `DatabaseOptions`).
 - **Logging** : `ILogger<T>` dans les controllers pour gérer les logs API dans la console du terminal.
 - **Initialisation de la base** : au démarrage, `Database.Migrate()` applique les migrations en attente (et crée la base si besoin), puis des données de démonstration sont insérées si la table est vide.
-- **Une seule base pour tout le projet** : tous les services utilisent la même base PostgreSQL `repairit`. Chaque service a son propre `DbContext` dans `src/Data` (`CatalogDbContext`, `UserDbContext`, `CustomerDbContext`) et ne gère que ses propres tables. Chaque service a aussi sa propre table d'historique des migrations (`__EFMigrationsHistory_Catalog`, `_Users`, `_Customers`), pour que les migrations d'un service ne gênent pas celles des autres. Un service ne lit jamais les tables d'un autre : il garde seulement leurs identifiants (`ClientId`, `UtilisateurId`...).
+- **Une seule base pour tout le projet** : tous les services utilisent la même base PostgreSQL `repairit`. Chaque service a son propre `DbContext` dans `src/Data` et ne gère que ses propres tables. Chaque service a aussi sa propre table d'historique des migrations, pour que les migrations d'un service ne genent pas celles des autres.
 - **PostgreSQL avec Docker** : `docker-compose.yml` lance un conteneur postgres sur le port 5432, avec un volume pour garder les données.
 
 ```json
@@ -97,7 +95,7 @@ dotnet ef migrations add NomDeLaMigration --output-dir Migrations
 dotnet ef database update
 ```
 
-(idem dans `RepairIT.UserService` et `RepairIT.CustomerService`)
+(idem dans `RepairIT.UserService`, `RepairIT.CustomerService` et `RepairIT.RepairService`)
 
 Après une modification d'un modèle ou d'un `DbContext`, il suffit d'ajouter une migration dans le service concerné : elle sera appliquée automatiquement au prochain démarrage de l'API.
 
@@ -109,6 +107,7 @@ Base `repairit` :
 | CatalogService | `Ordinateurs` |
 | UserService | `Utilisateurs` |
 | CustomerService | `Clients` |
+| RepairService | `Reparations` |
 
 ## Endpoints
 
@@ -130,8 +129,31 @@ Base `repairit` :
 | GET | `/api/utilisateurs/{id}` | 200, 404 |
 | POST | `/api/utilisateurs` | 201, 400 |
 
+**CustomerService**
+
+| Méthode | Route | Réponses |
+|---|---|---|
+| GET | `/api/clients` | 200 |
+| GET | `/api/clients/{id}` | 200, 404 |
+| POST | `/api/clients` | 201, 400 |
+| PUT | `/api/clients/{id}` | 200, 400, 404 |
+| GET | `/api/clients/export` | 200 (fichier `clients.csv`) |
+
+**RepairService**
+
+| Méthode | Route | Réponses |
+|---|---|---|
+| GET | `/api/reparations` | 200 |
+| GET | `/api/reparations/{id}` | 200, 404 |
+| POST | `/api/reparations` | 201, 400 |
+| PUT | `/api/reparations/{id}/cloturer` | 200, 400, 404 |
+| PUT | `/api/reparations/{id}/archiver` | 200, 400, 404 |
+
 ## Tests unitaires
 
 `RepairIT.Tests` teste uniquement les services car ils représentent la logique métier (donc uniquement les classe Service présent dans le dossier `Services` sont couverts) de l'application. Chaque test utilise sa propre base EF Core en mémoire (`UseInMemoryDatabase(Guid.NewGuid().ToString())`) :
 - `OrdinateurServiceTests` : création, liste triée par nom, lecture, modification, suppression, cas introuvables
 - `UtilisateurServiceTests` : création , lecture, liste triée par nom, cas introuvable
+- `ClientServiceTests` : création, modification, cas introuvable, export CSV
+- `ReparationServiceTests` : enregistrement, cloture puis archivage, archivage refusé si en cours, cas introuvable
+- `ReparationsControllerTests` : le service est remplacé par un mock pour vérifier les codes HTTP
