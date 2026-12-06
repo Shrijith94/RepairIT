@@ -17,7 +17,7 @@ public class ClientServiceTests
         Prenom = "Shrijith",
         Telephone = "0612126342",
         AdressePostale = "14 rue de la Guerre, 75018 Paris",
-        Email = "ss@example.com"
+        Email = "santhakumar@example.com"
     };
 
     private readonly ClientRequest _leonardo = new()
