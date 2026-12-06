@@ -151,9 +151,8 @@ Base `repairit` :
 
 ## Tests unitaires
 
-`RepairIT.Tests` teste uniquement les services car ils représentent la logique métier (donc uniquement les classe Service présent dans le dossier `Services` sont couverts) de l'application. Chaque test utilise sa propre base EF Core en mémoire (`UseInMemoryDatabase(Guid.NewGuid().ToString())`) :
+`RepairIT.Tests` teste uniquement les services car ils représentent la logique métier (donc uniquement les classe Service présent dans le dossier `Services` sont couverts) de l'application. Les controllers ne sont pas testés finalement, ils ne font qu'appeler le service et renvoyer le code HTTP. Chaque test utilise sa propre base EF Core en mémoire (`UseInMemoryDatabase(Guid.NewGuid().ToString())`) :
 - `OrdinateurServiceTests` : création, liste triée par nom, lecture, modification, suppression, cas introuvables
 - `UtilisateurServiceTests` : création , lecture, liste triée par nom, cas introuvable
 - `ClientServiceTests` : création, modification, cas introuvable, export CSV
-- `ReparationServiceTests` : enregistrement, cloture puis archivage, archivage refusé si en cours, cas introuvable
-- `ReparationsControllerTests` : le service est remplacé par un mock pour vérifier les codes HTTP
+- `ReparationServiceTests` : enregistrement, cloture puis archivage, archivage refusé si pas finie, cas introuvable
