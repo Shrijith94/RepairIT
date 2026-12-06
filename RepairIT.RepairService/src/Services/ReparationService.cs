@@ -32,11 +32,12 @@ public class ReparationService(RepairDbContext context) : IReparationService
     {
         var reparation = new Reparation
         {
+            Type = requete.Type,
             Description = requete.Description,
             Montant = requete.Montant,
             ClientId = requete.ClientId,
             UtilisateurId = requete.UtilisateurId,
-            Statut = StatutReparation.EnCours,
+            Statut = StatutReparation.EnAttente,
             DateDepot = DateTime.UtcNow
         };
         context.Reparations.Add(reparation);
@@ -48,43 +49,52 @@ public class ReparationService(RepairDbContext context) : IReparationService
      * Cloture une réparation en cours
      * @param int id : l'identifiant de la réparation
      * @return Task<Reparation?> : la réparation clôturée, ou null si elle n'existe pas
+     * @throws InvalidOperationException : si elle est archivée ou déjà terminée, livrée ou annulée
      */
-    public Task<Reparation?> CloturerReparationAsync(int id) =>
-        ChangerStatutAsync(id, StatutReparation.EnCours, StatutReparation.Cloturee);
-
-    /*
-     * Archive une réparation cloturée
-     * @param int id : l'identifiant de la réparation
-     * @return Task<Reparation?> : la réparation archivée, ou null si elle n'existe pas
-     */
-    public Task<Reparation?> ArchiverReparationAsync(int id) =>
-        ChangerStatutAsync(id, StatutReparation.Cloturee, StatutReparation.Archivee);
-
-    /*
-     * Passe une réparation d'un statut à l'autre
-     * @param int id : l'identifiant de la réparation
-     * @param StatutReparation attendu : le statut qu'elle doit avoir
-     * @param StatutReparation nouveau : le statut à lui donner
-     * @return Task<Reparation?> : la réparation modifiée, ou null si elle n'existe pas
-     * @throws InvalidOperationException : si elle n'a pas le statut attendu
-     */
-    private async Task<Reparation?> ChangerStatutAsync(int id, StatutReparation attendu, StatutReparation nouveau)
+    public async Task<Reparation?> CloturerReparationAsync(int id)
     {
         var reparation = await ObtenirReparationAsync(id);
         if (reparation is null)
         {
             return null;
         }
-        if (reparation.Statut != attendu)
+        if (reparation.EstArchivee || EstFinie(reparation))
         {
-            throw new InvalidOperationException($"La réparation doit être {attendu}, elle est {reparation.Statut}");
+            throw new InvalidOperationException($"Impossible de clôturer une réparation {reparation.Statut}");
         }
-        reparation.Statut = nouveau;
-        if (nouveau == StatutReparation.Cloturee)
-        {
-            reparation.DateCloture = DateTime.UtcNow;
-        }
+        reparation.Statut = StatutReparation.Termine;
+        reparation.DateCloture = DateTime.UtcNow;
         await context.SaveChangesAsync();
         return reparation;
     }
+
+    /*
+     * Archive une réparation terminée, livrée ou annulée
+     * @param int id : l'identifiant de la réparation
+     * @return Task<Reparation?> : la réparation archivée, ou null si elle n'existe pas
+     * @throws InvalidOperationException : si elle n'est pas finie ou déjà archivée
+     */
+    public async Task<Reparation?> ArchiverReparationAsync(int id)
+    {
+        var reparation = await ObtenirReparationAsync(id);
+        if (reparation is null)
+        {
+            return null;
+        }
+        if (reparation.EstArchivee || !EstFinie(reparation))
+        {
+            throw new InvalidOperationException($"Impossible d'archiver une réparation {reparation.Statut}");
+        }
+        reparation.EstArchivee = true;
+        await context.SaveChangesAsync();
+        return reparation;
+    }
+
+    /*
+     * Indique si une réparation est finie
+     * @param Reparation reparation : la réparation
+     * @return bool : true si elle est terminée, livrée ou annulée
+     */
+    private static bool EstFinie(Reparation reparation) =>
+        reparation.Statut is StatutReparation.Termine or StatutReparation.Livre or StatutReparation.Annule;
 }

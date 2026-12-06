@@ -54,7 +54,7 @@ public class ReparationsController(IReparationService service, ILogger<Reparatio
     /*
      * PUT api/reparations/{id}/cloturer : clôture une réparation en cours
      * @param int id : l'identifiant de la réparation
-     * @return Task<ActionResult<Reparation>> : 200 avec la réparation, 400 si elle n'est pas en cours, 404 si elle n'existe pas
+     * @return Task<ActionResult<Reparation>> : 200 avec la réparation, 400 si elle est déjà finie ou archivée, 404 si elle n'existe pas
      */
     [HttpPut("{id}/cloturer")]
     public async Task<ActionResult<Reparation>> CloturerReparation(int id)
@@ -78,9 +78,9 @@ public class ReparationsController(IReparationService service, ILogger<Reparatio
     }
 
     /*
-     * PUT api/reparations/{id}/archiver : archive une réparation clôturée
+     * PUT api/reparations/{id}/archiver : archive une réparation terminée, livrée ou annulée
      * @param int id : l'identifiant de la réparation
-     * @return Task<ActionResult<Reparation>> : 200 avec la réparation, 400 si elle n'est pas clôturée, 404 si elle n'existe pas
+     * @return Task<ActionResult<Reparation>> : 200 avec la réparation, 400 si elle n'est pas finie ou déjà archivée, 404 si elle n'existe pas
      */
     [HttpPut("{id}/archiver")]
     public async Task<ActionResult<Reparation>> ArchiverReparation(int id)

@@ -1,9 +1,13 @@
 using System.ComponentModel.DataAnnotations;
+using RepairIT.Shared.Enums;
 
 namespace RepairIT.Shared.Dtos;
 
 public class ReparationRequest
 {
+    [EnumDataType(typeof(TypeReparation))]
+    public TypeReparation Type { get; set; }
+
     [Required, StringLength(500)]
     public string Description { get; set; } = string.Empty;
 

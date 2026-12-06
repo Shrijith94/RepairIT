@@ -13,6 +13,7 @@ public class ReparationServiceTests
 
     private readonly ReparationRequest _ecran = new()
     {
+        Type = TypeReparation.ChangementEcran,
         Description = "Remplacement de l'écran",
         Montant = 120m,
         ClientId = 1,
@@ -24,7 +25,7 @@ public class ReparationServiceTests
     {
         var reparation = await _service.EnregistrerReparationAsync(_ecran);
 
-        reparation.Statut.Should().Be(StatutReparation.EnCours);
+        reparation.Statut.Should().Be(StatutReparation.EnAttente);
     }
 
     [Fact]
@@ -35,12 +36,13 @@ public class ReparationServiceTests
         await _service.CloturerReparationAsync(reparation.Id);
         await _service.ArchiverReparationAsync(reparation.Id);
 
-        reparation.Statut.Should().Be(StatutReparation.Archivee);
+        reparation.Statut.Should().Be(StatutReparation.Termine);
+        reparation.EstArchivee.Should().BeTrue();
         reparation.DateCloture.Should().NotBeNull();
     }
 
     [Fact]
-    public async Task OnNePeutPasArchiverUneReparationEnCours()
+    public async Task OnNePeutPasArchiverUneReparationPasFinie()
     {
         var reparation = await _service.EnregistrerReparationAsync(_ecran);
 

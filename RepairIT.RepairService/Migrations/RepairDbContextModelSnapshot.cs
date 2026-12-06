@@ -44,6 +44,9 @@ namespace RepairIT.RepairService.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<bool>("EstArchivee")
+                        .HasColumnType("boolean");
+
                     b.Property<decimal>("Montant")
                         .HasPrecision(10, 2)
                         .HasColumnType("numeric(10,2)");
@@ -52,6 +55,11 @@ namespace RepairIT.RepairService.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
 
                     b.Property<int>("UtilisateurId")
                         .HasColumnType("integer");
