@@ -9,7 +9,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.Configure<DatabaseOptions>(builder.Configuration.GetSection(DatabaseOptions.Section));
 
 builder.Services.AddDbContext<CustomerDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("CustomerDb")));
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("CustomerDb"),
+        npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory_Customers")));
 
 builder.Services.AddScoped<CustomerDbInitializer>();
 builder.Services.AddScoped<IClientService, ClientService>();

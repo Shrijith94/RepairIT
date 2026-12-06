@@ -9,9 +9,11 @@ var builder = WebApplication.CreateBuilder(args);
 // Configuration
 builder.Services.Configure<DatabaseOptions>(builder.Configuration.GetSection(DatabaseOptions.Section));
 
-// EF Core + PostgreSQL (une base par microservice)
+// EF Core + PostgreSQL (base unique pour tout le projet)
 builder.Services.AddDbContext<CatalogDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("CatalogDb")));
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("CatalogDb"),
+        npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory_Catalog")));
 
 // Injection des dépendances
 builder.Services.AddScoped<CatalogDbInitializer>();

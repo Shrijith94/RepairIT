@@ -9,6 +9,10 @@ namespace RepairIT.CatalogService.Controllers;
 [Route("api/[controller]")]
 public class OrdinateursController(IOrdinateurService service, ILogger<OrdinateursController> logger) : ControllerBase
 {
+    /*
+     * GET api/ordinateurs : liste tous les ordinateurs
+     * @return Task<ActionResult<List<Ordinateur>>> : 200 avec les ordinateurs
+     */
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<ActionResult<List<Ordinateur>>> ObtenirOrdinateurs()
@@ -17,6 +21,11 @@ public class OrdinateursController(IOrdinateurService service, ILogger<Ordinateu
         return StatusCode(200, await service.ObtenirOrdinateursAsync());
     }
 
+    /*
+     * GET api/ordinateurs/{id} : renvoie un ordinateur
+     * @param int id : l'identifiant de l'ordinateur
+     * @return Task<ActionResult<Ordinateur>> : 200 avec l'ordinateur, 404 s'il n'existe pas
+     */
     [HttpGet("{id}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -32,6 +41,11 @@ public class OrdinateursController(IOrdinateurService service, ILogger<Ordinateu
         return StatusCode(200, new { ordinateur });
     }
 
+    /*
+     * POST api/ordinateurs : ajoute un ordinateur
+     * @param OrdinateurRequest requete : les infos de l'ordinateur
+     * @return Task<ActionResult<Ordinateur>> : 201 si ajouté, 400 si les infos sont invalides
+     */
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status201Created)]
     public async Task<ActionResult<Ordinateur>> CreerOrdinateur(OrdinateurRequest requete)
@@ -41,6 +55,12 @@ public class OrdinateursController(IOrdinateurService service, ILogger<Ordinateu
         return StatusCode(201, new { message = "Ordinateur ajouté avec succès" }); 
     }
 
+    /*
+     * PUT api/ordinateurs/{id} : modifie un ordinateur
+     * @param int id : l'identifiant de l'ordinateur
+     * @param OrdinateurRequest requete : les nouvelles infos
+     * @return Task<ActionResult<Ordinateur>> : 200 avec l'ordinateur modifié, 400 si les infos sont invalides, 404 s'il n'existe pas
+     */
     [HttpPut("{id}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -56,6 +76,11 @@ public class OrdinateursController(IOrdinateurService service, ILogger<Ordinateu
         return StatusCode(200, new { message = "Ordinateur modifié avec succès", ordinateur });
     }
 
+    /*
+     * DELETE api/ordinateurs/{id} : supprime un ordinateur
+     * @param int id : l'identifiant de l'ordinateur
+     * @return Task<IActionResult> : 204 si supprimé, 404 s'il n'existe pas
+     */
     [HttpDelete("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

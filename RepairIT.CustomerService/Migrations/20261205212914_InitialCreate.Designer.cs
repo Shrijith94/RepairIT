@@ -5,14 +5,14 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
-using RepairIT.UserService.Data;
+using RepairIT.CustomerService.Data;
 
 #nullable disable
 
-namespace RepairIT.UserService.Migrations
+namespace RepairIT.CustomerService.Migrations
 {
-    [DbContext(typeof(UserDbContext))]
-    [Migration("20261202181010_InitialCreate")]
+    [DbContext(typeof(CustomerDbContext))]
+    [Migration("20261205212914_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -25,7 +25,7 @@ namespace RepairIT.UserService.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("RepairIT.Shared.Models.Utilisateur", b =>
+            modelBuilder.Entity("RepairIT.Shared.Models.Client", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -33,16 +33,17 @@ namespace RepairIT.UserService.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("AdressePostale")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
                     b.Property<DateTime>("DateCreation")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Email")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<bool>("EstActif")
-                        .HasColumnType("boolean");
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
 
                     b.Property<string>("Nom")
                         .IsRequired()
@@ -54,19 +55,16 @@ namespace RepairIT.UserService.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<string>("Role")
+                    b.Property<string>("Telephone")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
-                    b.Property<string>("UserIdKeycloak")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
                     b.HasKey("Id");
 
-                    b.ToTable("Utilisateurs", (string)null);
+                    b.HasIndex("Nom");
+
+                    b.ToTable("Clients", (string)null);
                 });
 #pragma warning restore 612, 618
         }

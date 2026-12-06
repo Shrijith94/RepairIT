@@ -16,7 +16,7 @@ Module ALTN71 – EFREI 2026-2027.
 - Création de la solution `RepairIT.slnx` et des projets (front et APIs)
 - CRUD des ordinateurs (`RepairIT.CatalogService`)
 - Gestion des utilisateurs : création (`RepairIT.UserService`). Le champ `UserIdKeycloak` prend la valeur par défaut `"non-associe"` pour le moment
-- EF Core avec une base SQLite par microservice (`CatalogService` et `UserService`), chacune avec ses propres migrations
+- EF Core pour `CatalogService` et `UserService`, chacun avec ses propres migrations
 - Application des migrations et données initiales au démarrage
 - Tests unitaires des services qui reprensentent la partie métier de l'application (xUnit, FluentAssertions, base EF Core en mémoire)
 - Injection des dépendances, logging et configuration (`appsettings.json`)
@@ -24,7 +24,7 @@ Module ALTN71 – EFREI 2026-2027.
 ## Contenu de la V2
 
 - EF Core sur PostgreSQL (port 5432), lancé avec Docker (`docker-compose.yml`)
-- Une base par microservice : `repairit_catalog` (CatalogService) et `repairit_users` (UserService)
+- Une seule base `repairit` pour tout le projet, avec des tables propres à chaque microservice
 
 ## Projets
 
@@ -69,15 +69,20 @@ Pour les tests : `dotnet test RepairIT.slnx`
 - **Configuration** : chaîne de connexion dans `ConnectionStrings`, options d'initialisation dans la section `Database` (classe `DatabaseOptions`).
 - **Logging** : `ILogger<T>` dans les controllers pour gérer les logs API dans la console du terminal.
 - **Initialisation de la base** : au démarrage, `Database.Migrate()` applique les migrations en attente (et crée la base si besoin), puis des données de démonstration sont insérées si la table est vide.
-- **Une base par microservice** : chaque service a son propre `DbContext` (`CatalogDbContext`, `UserDbContext`) dans `src/Data` et sa propre base sur le serveur PostgreSQL (`repairit_catalog`, `repairit_users`). Un service ne lit jamais la base d'un autre.
+- **Une seule base pour tout le projet** : tous les services utilisent la même base PostgreSQL `repairit`. Chaque service a son propre `DbContext` dans `src/Data` (`CatalogDbContext`, `UserDbContext`, `CustomerDbContext`) et ne gère que ses propres tables. Chaque service a aussi sa propre table d'historique des migrations (`__EFMigrationsHistory_Catalog`, `_Users`, `_Customers`), pour que les migrations d'un service ne gênent pas celles des autres. Un service ne lit jamais les tables d'un autre : il garde seulement leurs identifiants (`ClientId`, `UtilisateurId`...).
 - **PostgreSQL avec Docker** : `docker-compose.yml` lance un conteneur postgres sur le port 5432, avec un volume pour garder les données.
 
 ```json
-"ConnectionStrings": { "CatalogDb": "Host=localhost;Port=5432;Database=repairit_catalog;Username=root;Password=root" },
+"ConnectionStrings": { "CatalogDb": "Host=localhost;Port=5432;Database=repairit;Username=root;Password=root" },
 "Database": {
-  "RecreerAuDemarrage": false,
   "InsererDonneesInitiales": true
 }
+```
+
+Pour repartir d'une base vide (elle est recréée avec les données de démonstration au prochain démarrage) :
+
+```bat
+docker exec repairit-postgres psql -U root -d postgres -c "DROP DATABASE IF EXISTS repairit;"
 ```
 
 ## Migrations (EF Core)
@@ -92,12 +97,18 @@ dotnet ef migrations add NomDeLaMigration --output-dir Migrations
 dotnet ef database update
 ```
 
-(idem dans `RepairIT.UserService`)
+(idem dans `RepairIT.UserService` et `RepairIT.CustomerService`)
 
 Après une modification d'un modèle ou d'un `DbContext`, il suffit d'ajouter une migration dans le service concerné : elle sera appliquée automatiquement au prochain démarrage de l'API.
 
 ## Modèles de données
-Pour le moment dans la V1 nous n'avons que deux tables : "Ordinateurs" (base du CatalogService) et "Utilisateurs" (base du UserService). Les autres tables seront ajoutées dans les prochaines versions.
+Base `repairit` :
+
+| Service | Tables |
+|---|---|
+| CatalogService | `Ordinateurs` |
+| UserService | `Utilisateurs` |
+| CustomerService | `Clients` |
 
 ## Endpoints
 

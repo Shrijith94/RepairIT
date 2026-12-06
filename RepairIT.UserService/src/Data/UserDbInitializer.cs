@@ -13,11 +13,6 @@ public class UserDbInitializer(
 {
     public async Task InitialiserAsync()
     {
-        if (options.Value.RecreerAuDemarrage)
-        {
-            await context.Database.EnsureDeletedAsync();
-        }
-
         await context.Database.MigrateAsync();
 
         if (!options.Value.InsererDonneesInitiales || await context.Utilisateurs.AnyAsync())

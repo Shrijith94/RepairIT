@@ -5,14 +5,14 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
-using RepairIT.CustomerService.Data;
+using RepairIT.CatalogService.Data;
 
 #nullable disable
 
-namespace RepairIT.CustomerService.Migrations
+namespace RepairIT.CatalogService.Migrations
 {
-    [DbContext(typeof(CustomerDbContext))]
-    [Migration("20261202212118_InitialCreate")]
+    [DbContext(typeof(CatalogDbContext))]
+    [Migration("20261205210750_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -25,7 +25,7 @@ namespace RepairIT.CustomerService.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("RepairIT.Shared.Models.Client", b =>
+            modelBuilder.Entity("RepairIT.Shared.Models.Ordinateur", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -33,29 +33,43 @@ namespace RepairIT.CustomerService.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("AdressePostale")
-                        .IsRequired()
-                        .HasMaxLength(250)
-                        .HasColumnType("character varying(250)");
-
-                    b.Property<DateTime>("DateCreation")
+                    b.Property<DateTime>("DateAjout")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("Email")
-                        .HasMaxLength(150)
-                        .HasColumnType("character varying(150)");
+                    b.Property<string>("Etat")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Marque")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.Property<string>("Nom")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<string>("Prenom")
+                    b.Property<decimal>("Prix")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<string>("Processeur")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<string>("Telephone")
+                    b.Property<int>("QuantiteEnStock")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RamGo")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("StockageGo")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
@@ -64,7 +78,7 @@ namespace RepairIT.CustomerService.Migrations
 
                     b.HasIndex("Nom");
 
-                    b.ToTable("Clients", (string)null);
+                    b.ToTable("Ordinateurs", (string)null);
                 });
 #pragma warning restore 612, 618
         }

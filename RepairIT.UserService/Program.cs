@@ -9,9 +9,11 @@ var builder = WebApplication.CreateBuilder(args);
 // Configuration
 builder.Services.Configure<DatabaseOptions>(builder.Configuration.GetSection(DatabaseOptions.Section));
 
-// EF Core + PostgreSQL (une base par microservice)
+// EF Core + PostgreSQL (base unique pour tout le projet)
 builder.Services.AddDbContext<UserDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("UserDb")));
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("UserDb"),
+        npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory_Users")));
 
 // Injection des dépendances
 builder.Services.AddScoped<UserDbInitializer>();

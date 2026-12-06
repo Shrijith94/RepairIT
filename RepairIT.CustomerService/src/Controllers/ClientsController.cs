@@ -10,6 +10,10 @@ namespace RepairIT.CustomerService.Controllers;
 [Route("api/[controller]")]
 public class ClientsController(IClientService service, ILogger<ClientsController> logger) : ControllerBase
 {
+    /*
+     * GET api/clients : liste tous les clients
+     * @return Task<ActionResult<List<Client>>> : 200 avec les clients
+     */
     [HttpGet]
     public async Task<ActionResult<List<Client>>> ObtenirClients()
     {
@@ -17,6 +21,11 @@ public class ClientsController(IClientService service, ILogger<ClientsController
         return Ok(await service.ObtenirClientsAsync());
     }
 
+    /*
+     * GET api/clients/{id} : renvoie un client
+     * @param int id : l'identifiant du client
+     * @return Task<ActionResult<Client>> : 200 avec le client, 404 s'il n'existe pas
+     */
     [HttpGet("{id}")]
     public async Task<ActionResult<Client>> ObtenirClient(int id)
     {
@@ -30,6 +39,11 @@ public class ClientsController(IClientService service, ILogger<ClientsController
         return Ok(client);
     }
 
+    /*
+     * POST api/clients : crée un client
+     * @param ClientRequest requete : les infos du client
+     * @return Task<ActionResult<Client>> : 201 avec le client créé, 400 si les infos sont invalides
+     */
     [HttpPost]
     public async Task<ActionResult<Client>> CreerClient(ClientRequest requete)
     {
@@ -38,6 +52,12 @@ public class ClientsController(IClientService service, ILogger<ClientsController
         return CreatedAtAction(nameof(ObtenirClient), new { id = client.Id }, client);
     }
 
+    /*
+     * PUT api/clients/{id} : modifie un client
+     * @param int id : l'identifiant du client
+     * @param ClientRequest requete : les nouvelles infos
+     * @return Task<ActionResult<Client>> : 200 avec le client modifié, 400 si les infos sont invalides, 404 s'il n'existe pas
+     */
     [HttpPut("{id}")]
     public async Task<ActionResult<Client>> ModifierClient(int id, ClientRequest requete)
     {
@@ -51,11 +71,16 @@ public class ClientsController(IClientService service, ILogger<ClientsController
         return Ok(client);
     }
 
+    /*
+     * GET api/clients/export : télécharge les clients en CSV
+     * @return Task<IActionResult> : 200 avec le fichier clients.csv
+     */
     [HttpGet("export")]
     public async Task<IActionResult> ExporterClients()
     {
         var csv = await service.ExporterClientsCsvAsync();
         logger.LogInformation("GET - api/clients/export - Export CSV des clients");
+        // Préambule UTF-8 (BOM) pour qu'Excel affiche correctement les accents
         var contenu = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv)).ToArray();
         return File(contenu, "text/csv", "clients.csv");
     }
