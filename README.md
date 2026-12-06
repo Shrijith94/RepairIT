@@ -113,6 +113,12 @@ Les modèles sont dans `RepairIT.Shared/src/Models`. Les enums sont stockés en 
 
 Les services ne partagent pas de clés étrangères en base : `ClientId`, `OrdinateurId` et `UtilisateurId` d'une réparation sont de simples identifiants qui renvoient vers les tables des autres microservices.
 
+**Limite actuelle (V2)** : à la création d'une réparation, l'existence du client, de l'ordinateur et de l'utilisateur n'est pas encore vérifiée (seul un identifiant ≥ 1 est exigé).
+
+Nous avons choisi de ne pas lire directement les tables des autres services, ni d'ajouter de clés étrangères entre elles, même si la base est partagée : chaque microservice doit rester le seul propriétaire de ses données.
+
+Cette vérification sera ajoutée en V4 : `RepairService` appellera les API de `CustomerService`, `CatalogService` et `UserService` via `HttpClientFactory`, et renverra une erreur 400 si l'un des identifiants n'existe pas.
+
 **Ordinateurs** (CatalogService)
 
 | Colonne | Type | Contraintes |
@@ -219,5 +225,5 @@ Cycle de vie d'une réparation : elle est créée en `EnAttente`, la clôture la
 `RepairIT.Tests` teste uniquement les services car ils représentent la logique métier (donc uniquement les classe Service présent dans le dossier `Services` sont couverts) de l'application. Les controllers ne sont pas testés finalement, ils ne font qu'appeler le service et renvoyer le code HTTP. Chaque test utilise sa propre base EF Core en mémoire (`UseInMemoryDatabase(Guid.NewGuid().ToString())`) :
 - `OrdinateurServiceTests` : création, liste triée par nom, lecture, modification, suppression, cas introuvables
 - `UtilisateurServiceTests` : création , lecture, liste triée par nom, cas introuvable
-- `ClientServiceTests` : création, modification, cas introuvable, export CSV
-- `ReparationServiceTests` : enregistrement, cloture puis archivage, archivage refusé si pas finie, cas introuvable
+- `ClientServiceTests` : création, modification, cas introuvable, export CSV (y compris les valeurs contenant `;` ou des guillemets)
+- `ReparationServiceTests` : enregistrement, liste triée de la plus récente à la plus ancienne, cloture puis archivage, cloture refusée si déjà terminée, archivage refusé si pas finie, cas introuvables (cloture et archivage)

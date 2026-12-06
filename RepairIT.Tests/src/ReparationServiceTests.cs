@@ -62,8 +62,36 @@ public class ReparationServiceTests
     }
 
     [Fact]
+    public async Task ObtenirLesReparationsDeLaPlusRecenteALaPlusAncienne()
+    {
+        await _service.EnregistrerReparationAsync(_ecran);
+        await _service.EnregistrerReparationAsync(_ecran);
+
+        var reparations = await _service.ObtenirReparationsAsync();
+
+        reparations.Should().HaveCount(2).And.BeInDescendingOrder(r => r.DateDepot);
+    }
+
+    [Fact]
+    public async Task OnNePeutPasCloturerUneReparationDejaTerminee()
+    {
+        var reparation = await _service.EnregistrerReparationAsync(_ecran);
+        await _service.CloturerReparationAsync(reparation.Id);
+
+        var cloturer = () => _service.CloturerReparationAsync(reparation.Id);
+
+        await cloturer.Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    [Fact]
     public async Task CloturerUneReparationQuiNExistePas()
     {
         (await _service.CloturerReparationAsync(42)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ArchiverUneReparationQuiNExistePas()
+    {
+        (await _service.ArchiverReparationAsync(42)).Should().BeNull();
     }
 }

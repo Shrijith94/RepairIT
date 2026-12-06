@@ -61,4 +61,16 @@ public class ClientServiceTests
 
         csv.Should().StartWith("Id;Nom;Prenom").And.Contain("Santhakumar").And.Contain("Molawka");
     }
+
+    [Fact]
+    public async Task ExporterUnClientAvecPointVirguleEtGuillemets()
+    {
+        _leonardo.AdressePostale = "Bât. A; 3e étage";
+        _leonardo.Nom = "Molawka \"Leo\"";
+        await _service.CreerClientAsync(_leonardo);
+
+        var csv = await _service.ExporterClientsCsvAsync();
+
+        csv.Should().Contain("\"Bât. A; 3e étage\"").And.Contain("\"Molawka \"\"Leo\"\"\"");
+    }
 }
