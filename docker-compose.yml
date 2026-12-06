@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: repairit-postgres
+    environment:
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: root
+    ports:
+      - "5432:5432"
+    volumes:
+      - repairit-data:/var/lib/postgresql/data
+
+volumes:
+  repairit-data:

@@ -7,15 +7,6 @@ public class CatalogDbContext(DbContextOptions<CatalogDbContext> options) : DbCo
 {
     public DbSet<Ordinateur> Ordinateurs => Set<Ordinateur>();
 
-    protected override void OnConfiguring(
-    DbContextOptionsBuilder optionsBuilder)
-    {
-        if (!optionsBuilder.IsConfigured)
-        {
-            optionsBuilder.UseSqlite("Data Source=catalog.db");
-        }
-    }
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         var ordinateur = modelBuilder.Entity<Ordinateur>();

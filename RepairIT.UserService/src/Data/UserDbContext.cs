@@ -7,14 +7,6 @@ public class UserDbContext(DbContextOptions<UserDbContext> options) : DbContext(
 {
     public DbSet<Utilisateur> Utilisateurs => Set<Utilisateur>();
 
-    protected override void OnConfiguring(
-    DbContextOptionsBuilder optionsBuilder)
-    {
-        if (!optionsBuilder.IsConfigured)
-        {
-            optionsBuilder.UseSqlite("Data Source=users.db");
-        }
-    }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         var utilisateur = modelBuilder.Entity<Utilisateur>();

@@ -1,6 +1,6 @@
-@RepairIT.RepairService_HostAddress = http://localhost:5259
+@RepairService_HostAddress = http://localhost:5259
 
-GET {{RepairIT.RepairService_HostAddress}}/weatherforecast/
+GET {{RepairService_HostAddress}}/api/reparations
 Accept: application/json
 
 ###

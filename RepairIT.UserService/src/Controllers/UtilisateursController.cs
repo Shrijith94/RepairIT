@@ -9,6 +9,10 @@ namespace RepairIT.UserService.Controllers;
 [Route("api/[controller]")]
 public class UtilisateursController(IUtilisateurService service, ILogger<UtilisateursController> logger) : ControllerBase
 {
+    /*
+     * GET api/utilisateurs : liste tous les utilisateurs
+     * @return Task<ActionResult<List<Utilisateur>>> : 200 avec les utilisateurs
+     */
     [HttpGet]
     public async Task<ActionResult<List<Utilisateur>>> ObtenirUtilisateurs()
     {
@@ -16,6 +20,11 @@ public class UtilisateursController(IUtilisateurService service, ILogger<Utilisa
         return StatusCode(200, await service.ObtenirUtilisateursAsync());
     } 
 
+    /*
+     * GET api/utilisateurs/{id} : renvoie un utilisateur
+     * @param int id : l'identifiant de l'utilisateur
+     * @return Task<ActionResult<Utilisateur>> : 200 avec l'utilisateur, 404 s'il n'existe pas
+     */
     [HttpGet("{id:int}")]
     public async Task<ActionResult<Utilisateur>> ObtenirUtilisateur(int id)
     {
@@ -29,6 +38,11 @@ public class UtilisateursController(IUtilisateurService service, ILogger<Utilisa
         return StatusCode(200, new { utilisateur });
     }
 
+    /*
+     * POST api/utilisateurs : crée un utilisateur
+     * @param CreerUtilisateurRequest requete : les infos de l'utilisateur
+     * @return Task<ActionResult<Utilisateur>> : 201 avec l'utilisateur créé, 400 si les infos sont invalides
+     */
     [HttpPost]
     public async Task<ActionResult<Utilisateur>> CreerUtilisateur(CreerUtilisateurRequest requete)
     {
