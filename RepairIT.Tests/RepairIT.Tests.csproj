@@ -25,6 +25,7 @@
     <ProjectReference Include="..\RepairIT.UserService\RepairIT.UserService.csproj" />
     <ProjectReference Include="..\RepairIT.CustomerService\RepairIT.CustomerService.csproj" />
     <ProjectReference Include="..\RepairIT.RepairService\RepairIT.RepairService.csproj" />
+    <ProjectReference Include="..\RepairIT.SalesService\RepairIT.SalesService.csproj" />
   </ItemGroup>
 
 </Project>

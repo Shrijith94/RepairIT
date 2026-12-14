@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using RepairIT.SalesService.Data;
+using RepairIT.SalesService.Services;
 using RepairIT.Shared.Configuration;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,6 +14,7 @@ builder.Services.AddDbContext<SalesDbContext>(options =>
         npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory_Sales")));
 
 builder.Services.AddScoped<SalesDbInitializer>();
+builder.Services.AddScoped<IVenteService, VenteService>();
 
 builder.Services.AddControllers()
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
