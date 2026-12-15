@@ -15,6 +15,7 @@ builder.Services.AddDbContext<SalesDbContext>(options =>
 
 builder.Services.AddScoped<SalesDbInitializer>();
 builder.Services.AddScoped<IVenteService, VenteService>();
+builder.Services.AddScoped<IStatistiquesVenteService, StatistiquesVenteService>();
 
 builder.Services.AddControllers()
     .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
