@@ -13,6 +13,11 @@ builder.Services.AddDbContext<RepairDbContext>(options =>
         builder.Configuration.GetConnectionString("RepairDb"),
         npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory_Repairs")));
 
+var services = builder.Configuration.GetSection(ServicesOptions.Section).Get<ServicesOptions>()!;
+builder.Services.AddHttpClient("UserService", c => c.BaseAddress = new Uri(services.UserService));
+builder.Services.AddHttpClient("CustomerService", c => c.BaseAddress = new Uri(services.CustomerService));
+builder.Services.AddHttpClient("CatalogService", c => c.BaseAddress = new Uri(services.CatalogService));
+
 builder.Services.AddScoped<RepairDbInitializer>();
 builder.Services.AddScoped<IReparationService, ReparationService>();
 
