@@ -93,29 +93,27 @@ public class StatistiquesVenteService(SalesDbContext context) : IStatistiquesVen
     }
 
     /*
-     * Exporte le chiffre d'affaires mensuel et son total en CSV
+     * Exporte le chiffre d'affaires en CSV : une ligne par mois, puis le total sur la dernière ligne
      * @return Task<string> : le contenu du fichier
      */
     public async Task<string> ExporterChiffreAffairesCsvAsync()
     {
         var chiffreAffaires = await ObtenirChiffreAffairesAsync();
         var csv = new StringBuilder();
-        csv.AppendLine(LigneCsv("Periode", "Annee", "Mois", "Montant", "NombreVentes"));
-        csv.AppendLine(LigneCsv(
-            "Total",
-            string.Empty,
-            string.Empty,
-            chiffreAffaires.Total.ToString(CultureInfo.InvariantCulture),
-            chiffreAffaires.NombreVentes.ToString(CultureInfo.InvariantCulture)));
+        csv.AppendLine(LigneCsv("Annee", "Mois", "Montant", "NombreVentes"));
         foreach (var mois in chiffreAffaires.ParMois)
         {
             csv.AppendLine(LigneCsv(
-                "Mois",
                 mois.Annee.ToString(CultureInfo.InvariantCulture),
                 mois.Mois.ToString(CultureInfo.InvariantCulture),
                 mois.Montant.ToString(CultureInfo.InvariantCulture),
                 mois.NombreVentes.ToString(CultureInfo.InvariantCulture)));
         }
+        csv.AppendLine(LigneCsv(
+            "Total",
+            string.Empty,
+            chiffreAffaires.Total.ToString(CultureInfo.InvariantCulture),
+            chiffreAffaires.NombreVentes.ToString(CultureInfo.InvariantCulture)));
         return csv.ToString();
     }
 

@@ -80,35 +80,58 @@ public class OrdinateursController(IOrdinateurService service, ILogger<Ordinateu
     }
 
     /*
-     * PUT api/ordinateurs/{id}/stock : retire une quantité du stock d'un ordinateur
+     * PUT api/ordinateurs/{id}/stock/retirer : retire une quantité du stock d'un ordinateur
      * @param int id : l'identifiant de l'ordinateur
-     * @param RetirerStockRequest requete : la quantité à retirer
+     * @param StockRequest requete : la quantité à retirer
      * @return Task<ActionResult<Ordinateur>> : 200 avec l'ordinateur mis à jour, 400 si la quantité est invalide
      *         ou si le stock est insuffisant, 404 s'il n'existe pas
      */
-    [HttpPut("{id}/stock")]
+    [HttpPut("{id}/stock/retirer")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<Ordinateur>> RetirerStock(int id, RetirerStockRequest requete)
+    public async Task<ActionResult<Ordinateur>> RetirerStock(int id, StockRequest requete)
     {
         try
         {
             var ordinateur = await service.RetirerStockAsync(id, requete.Quantite);
             if (ordinateur is null)
             {
-                logger.LogWarning("PUT - api/ordinateurs/{Id}/stock - Ordinateur non trouvé", id);
+                logger.LogWarning("PUT - api/ordinateurs/{Id}/stock/retirer - Ordinateur non trouvé", id);
                 return NotFound(new { message = "Ordinateur introuvable" });
             }
-            logger.LogInformation("PUT - api/ordinateurs/{Id}/stock - {Quantite} retiré(s), {Stock} restant(s)",
+            logger.LogInformation("PUT - api/ordinateurs/{Id}/stock/retirer - {Quantite} retiré(s), {Stock} restant(s)",
                 id, requete.Quantite, ordinateur.QuantiteEnStock);
             return Ok(ordinateur);
         }
         catch (StockInsuffisantException e)
         {
-            logger.LogWarning("PUT - api/ordinateurs/{Id}/stock - {Message}", id, e.Message);
+            logger.LogWarning("PUT - api/ordinateurs/{Id}/stock/retirer - {Message}", id, e.Message);
             return BadRequest(new { message = e.Message });
         }
+    }
+
+    /*
+     * PUT api/ordinateurs/{id}/stock/ajouter : ajoute une quantité au stock d'un ordinateur
+     * @param int id : l'identifiant de l'ordinateur
+     * @param StockRequest requete : la quantité à ajouter
+     * @return Task<ActionResult<Ordinateur>> : 200 avec l'ordinateur mis à jour, 400 si la quantité est invalide, 404 s'il n'existe pas
+     */
+    [HttpPut("{id}/stock/ajouter")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<Ordinateur>> AjouterStock(int id, StockRequest requete)
+    {
+        var ordinateur = await service.AjouterStockAsync(id, requete.Quantite);
+        if (ordinateur is null)
+        {
+            logger.LogWarning("PUT - api/ordinateurs/{Id}/stock/ajouter - Ordinateur non trouvé", id);
+            return NotFound(new { message = "Ordinateur introuvable" });
+        }
+        logger.LogInformation("PUT - api/ordinateurs/{Id}/stock/ajouter - {Quantite} ajouté(s), {Stock} en stock",
+            id, requete.Quantite, ordinateur.QuantiteEnStock);
+        return Ok(ordinateur);
     }
 
     /*

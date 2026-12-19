@@ -148,4 +148,21 @@ public class OrdinateurServiceTests
     {
         (await _service.RetirerStockAsync(42, 1)).Should().BeNull();
     }
+
+    [Fact]
+    public async Task AjouterStockAugmenteLaQuantiteEnStock()
+    {
+        var ordinateur = await _service.CreerOrdinateurAsync(CreerRequeteOrdinateur());
+        var stockInitial = ordinateur.QuantiteEnStock;
+
+        var resultat = await _service.AjouterStockAsync(ordinateur.Id, 3);
+
+        resultat!.QuantiteEnStock.Should().Be(stockInitial + 3);
+    }
+
+    [Fact]
+    public async Task AjouterStockRetourneNullSiLOrdinateurNExistePas()
+    {
+        (await _service.AjouterStockAsync(42, 1)).Should().BeNull();
+    }
 }

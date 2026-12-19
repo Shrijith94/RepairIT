@@ -117,9 +117,8 @@ public class StatistiquesVenteServiceTests
         var chiffreAffairesCsv = await _service.ExporterChiffreAffairesCsvAsync();
         var produitsCsv = await _service.ExporterTopProduitsCsvAsync();
 
-        chiffreAffairesCsv.Should().Contain("Periode;Annee;Mois;Montant;NombreVentes");
-        chiffreAffairesCsv.Should().Contain("Total;;;91.00;1");
-        chiffreAffairesCsv.Should().Contain("Mois;2026;12;91.00;1");
+        chiffreAffairesCsv.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)
+            .Should().Equal("Annee;Mois;Montant;NombreVentes", "2026;12;91.00;1", "Total;;91.00;1");
         produitsCsv.Should().Contain("OrdinateurId;QuantiteVendue;MontantTotal");
         produitsCsv.Should().Contain("3;2;91");
     }

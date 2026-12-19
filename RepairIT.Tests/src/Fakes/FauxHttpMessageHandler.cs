@@ -13,7 +13,7 @@ public class FauxHttpMessageHandler : HttpMessageHandler
     private readonly Dictionary<string, (HttpStatusCode Statut, object? Contenu)> _reponses = [];
 
     /*
-     * Les requêtes reçues, sous la forme "METHODE url", par exemple "PUT api/ordinateurs/3/stock"
+     * Les requêtes reçues, sous la forme "METHODE url", par exemple "PUT api/ordinateurs/3/stock/retirer"
      */
     public List<string> Requetes { get; } = [];
 

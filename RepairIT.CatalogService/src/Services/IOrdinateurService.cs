@@ -11,4 +11,5 @@ public interface IOrdinateurService
     Task<Ordinateur?> ModifierOrdinateurAsync(int id, OrdinateurRequest requete);
     Task<bool> SupprimerOrdinateurAsync(int id);
     Task<Ordinateur?> RetirerStockAsync(int id, int quantite);
+    Task<Ordinateur?> AjouterStockAsync(int id, int quantite);
 }

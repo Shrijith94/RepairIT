@@ -98,6 +98,24 @@ public class OrdinateurService(CatalogDbContext context) : IOrdinateurService
     }
 
     /*
+     * Ajoute une quantité au stock d'un ordinateur (réapprovisionnement ou annulation d'un retrait)
+     * @param int id : l'identifiant de l'ordinateur
+     * @param int quantite : la quantité à ajouter
+     * @return Task<Ordinateur?> : l'ordinateur avec son nouveau stock, ou null s'il n'existe pas
+     */
+    public async Task<Ordinateur?> AjouterStockAsync(int id, int quantite)
+    {
+        var ordinateur = await ObtenirOrdinateurAsync(id);
+        if (ordinateur is null)
+        {
+            return null;
+        }
+        ordinateur.QuantiteEnStock += quantite;
+        await context.SaveChangesAsync();
+        return ordinateur;
+    }
+
+    /*
      * Recopie les champs de la requête dans l'ordinateur
      * @param Ordinateur ordinateur : l'ordinateur à remplir
      * @param OrdinateurRequest requete : les infos reçues

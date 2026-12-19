@@ -1,6 +1,7 @@
 using System.Net;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using RepairIT.SalesService.Data;
 using RepairIT.SalesService.Services;
 using RepairIT.Shared.Dtos;
@@ -30,7 +31,7 @@ public class VenteServiceTests
     public VenteServiceTests()
     {
         _handler.Repondre("api/ordinateurs/3", OrdinateurEnStock(prix: 489.50m, quantiteEnStock: 8));
-        _service = new VenteService(_context, new FausseHttpClientFactory(_handler));
+        _service = new VenteService(_context, new FausseHttpClientFactory(_handler), NullLogger<VenteService>.Instance);
     }
 
     private static Ordinateur OrdinateurEnStock(decimal prix, int quantiteEnStock) => new()
@@ -163,7 +164,7 @@ public class VenteServiceTests
     {
         await _service.EnregistrerVenteAsync(_deuxPortables);
 
-        _handler.Requetes.Should().Contain("PUT api/ordinateurs/3/stock");
+        _handler.Requetes.Should().Contain("PUT api/ordinateurs/3/stock/retirer");
     }
 
     [Fact]
@@ -175,18 +176,29 @@ public class VenteServiceTests
 
         await enregistrer.Should().ThrowAsync<StockInsuffisantException>()
             .WithMessage("Stock insuffisant pour l'ordinateur 3 : 2 demandé(s), 1 en stock");
-        _handler.Requetes.Should().NotContain("PUT api/ordinateurs/3/stock");
+        _handler.Requetes.Should().NotContain("PUT api/ordinateurs/3/stock/retirer");
         _context.Ventes.Should().BeEmpty();
     }
 
     [Fact]
     public async Task OnNeVendPasSiLeCatalogueRefuseLeRetraitDuStock()
     {
-        _handler.Repondre("api/ordinateurs/3/stock", null, HttpStatusCode.BadRequest);
+        _handler.Repondre("api/ordinateurs/3/stock/retirer", null, HttpStatusCode.BadRequest);
 
         var enregistrer = () => _service.EnregistrerVenteAsync(_deuxPortables);
 
         await enregistrer.Should().ThrowAsync<StockInsuffisantException>();
         _context.Ventes.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task RemettreLeStockSiLaVenteNePeutPasEtreEnregistree()
+    {
+        await _context.DisposeAsync();
+
+        var enregistrer = () => _service.EnregistrerVenteAsync(_deuxPortables);
+
+        await enregistrer.Should().ThrowAsync<ObjectDisposedException>();
+        _handler.Requetes.Should().ContainInOrder("PUT api/ordinateurs/3/stock/retirer", "PUT api/ordinateurs/3/stock/ajouter");
     }
 }
