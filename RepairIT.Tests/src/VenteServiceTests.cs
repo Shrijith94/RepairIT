@@ -201,4 +201,16 @@ public class VenteServiceTests
         await enregistrer.Should().ThrowAsync<ObjectDisposedException>();
         _handler.Requetes.Should().ContainInOrder("PUT api/ordinateurs/3/stock/retirer", "PUT api/ordinateurs/3/stock/ajouter");
     }
+
+    [Fact]
+    public async Task GarderLErreurDOrigineSiLeStockNePeutPasEtreRemis()
+    {
+        _handler.Repondre("api/ordinateurs/3/stock/ajouter", null, HttpStatusCode.InternalServerError);
+        await _context.DisposeAsync();
+
+        var enregistrer = () => _service.EnregistrerVenteAsync(_deuxPortables);
+
+        await enregistrer.Should().ThrowAsync<ObjectDisposedException>();
+        _handler.Requetes.Should().ContainInOrder("PUT api/ordinateurs/3/stock/retirer", "PUT api/ordinateurs/3/stock/ajouter");
+    }
 }
