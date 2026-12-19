@@ -2,14 +2,13 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using RepairIT.CustomerService.Data;
 using RepairIT.Shared.Dtos;
+using RepairIT.Shared.Export;
 using RepairIT.Shared.Models;
 
 namespace RepairIT.CustomerService.Services;
 
 public class ClientService(CustomerDbContext context) : IClientService
 {
-    private const char SeparateurCsv = ';';
-
     /*
      * Renvoie tous les clients, triés par nom puis prénom
      * @return Task<List<Client>> : les clients
@@ -77,10 +76,10 @@ public class ClientService(CustomerDbContext context) : IClientService
     {
         var clients = await ObtenirClientsAsync();
         var csv = new StringBuilder();
-        csv.AppendLine(LigneCsv("Id", "Nom", "Prenom", "Telephone", "AdressePostale", "Email", "DateCreation"));
+        csv.AppendLine(Csv.Ligne("Id", "Nom", "Prenom", "Telephone", "AdressePostale", "Email", "DateCreation"));
         foreach (var client in clients)
         {
-            csv.AppendLine(LigneCsv(
+            csv.AppendLine(Csv.Ligne(
                 client.Id.ToString(),
                 client.Nom,
                 client.Prenom,
@@ -90,27 +89,5 @@ public class ClientService(CustomerDbContext context) : IClientService
                 client.DateCreation.ToString("yyyy-MM-dd")));
         }
         return csv.ToString();
-    }
-
-    /*
-     * Construit une ligne du CSV
-     * @param string[] valeurs : les valeurs de la ligne
-     * @return string : la ligne
-     */
-    private static string LigneCsv(params string[] valeurs) =>
-        string.Join(SeparateurCsv, valeurs.Select(EchapperCsv));
-
-    /*
-     * Met la valeur entre guillemets si elle contient un « ; », un guillemet ou un retour à la ligne
-     * @param string valeur : la valeur à écrire
-     * @return string : la valeur prête pour le CSV
-     */
-    private static string EchapperCsv(string valeur)
-    {
-        if (valeur.IndexOfAny([SeparateurCsv, '"', '\n', '\r']) < 0)
-        {
-            return valeur;
-        }
-        return "\"" + valeur.Replace("\"", "\"\"") + "\"";
     }
 }

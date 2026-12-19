@@ -3,13 +3,13 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using RepairIT.SalesService.Data;
 using RepairIT.Shared.Dtos;
+using RepairIT.Shared.Export;
 using RepairIT.Shared.Models;
 
 namespace RepairIT.SalesService.Services;
 
 public class StatistiquesVenteService(SalesDbContext context) : IStatistiquesVenteService
 {
-    private const char SeparateurCsv = ';';
     private const int NombreProduitsTableauDeBord = 5;
     private const int NombreDernieresVentes = 5;
 
@@ -100,16 +100,16 @@ public class StatistiquesVenteService(SalesDbContext context) : IStatistiquesVen
     {
         var chiffreAffaires = await ObtenirChiffreAffairesAsync();
         var csv = new StringBuilder();
-        csv.AppendLine(LigneCsv("Annee", "Mois", "Montant", "NombreVentes"));
+        csv.AppendLine(Csv.Ligne("Annee", "Mois", "Montant", "NombreVentes"));
         foreach (var mois in chiffreAffaires.ParMois)
         {
-            csv.AppendLine(LigneCsv(
+            csv.AppendLine(Csv.Ligne(
                 mois.Annee.ToString(CultureInfo.InvariantCulture),
                 mois.Mois.ToString(CultureInfo.InvariantCulture),
                 mois.Montant.ToString(CultureInfo.InvariantCulture),
                 mois.NombreVentes.ToString(CultureInfo.InvariantCulture)));
         }
-        csv.AppendLine(LigneCsv(
+        csv.AppendLine(Csv.Ligne(
             "Total",
             string.Empty,
             chiffreAffaires.Total.ToString(CultureInfo.InvariantCulture),
@@ -126,10 +126,10 @@ public class StatistiquesVenteService(SalesDbContext context) : IStatistiquesVen
     {
         var produits = await ObtenirTopProduitsAsync(nombre);
         var csv = new StringBuilder();
-        csv.AppendLine(LigneCsv("OrdinateurId", "QuantiteVendue", "MontantTotal"));
+        csv.AppendLine(Csv.Ligne("OrdinateurId", "QuantiteVendue", "MontantTotal"));
         foreach (var produit in produits)
         {
-            csv.AppendLine(LigneCsv(
+            csv.AppendLine(Csv.Ligne(
                 produit.OrdinateurId.ToString(CultureInfo.InvariantCulture),
                 produit.QuantiteVendue.ToString(CultureInfo.InvariantCulture),
                 produit.MontantTotal.ToString(CultureInfo.InvariantCulture)));
@@ -150,16 +150,4 @@ public class StatistiquesVenteService(SalesDbContext context) : IStatistiquesVen
             .ThenBy(p => p.OrdinateurId)
             .Take(nombre)
             .ToListAsync();
-
-    private static string LigneCsv(params string[] valeurs) =>
-        string.Join(SeparateurCsv, valeurs.Select(EchapperCsv));
-
-    private static string EchapperCsv(string valeur)
-    {
-        if (valeur.IndexOfAny([SeparateurCsv, '"', '\n', '\r']) < 0)
-        {
-            return valeur;
-        }
-        return "\"" + valeur.Replace("\"", "\"\"") + "\"";
-    }
 }
