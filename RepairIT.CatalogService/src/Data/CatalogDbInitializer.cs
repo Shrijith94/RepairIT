@@ -19,8 +19,6 @@ public class CatalogDbInitializer(
         {
             return;
         }
-        // QuantiteEnStock est le stock restant APRÈS les ventes de démonstration du SalesService
-        // (SalesDbInitializer), qui ne passent pas par l'API et ne retirent donc rien du stock
         context.Ordinateurs.AddRange(
             new Ordinateur { Nom = "Dell XPS 13", Marque = "Dell", Processeur = "Intel Core i7", RamGo = 16, StockageGo = 512, Type = TypeOrdinateur.Portable, Etat = EtatOrdinateur.Neuf, Prix = 1299m, QuantiteEnStock = 5, DateAjout = DateTime.UtcNow },
             new Ordinateur { Nom = "MacBook Air M2", Marque = "Apple", Processeur = "Apple M2", RamGo = 8, StockageGo = 256, Type = TypeOrdinateur.Portable, Etat = EtatOrdinateur.Reconditionne, Prix = 949m, QuantiteEnStock = 3, DateAjout = DateTime.UtcNow },
