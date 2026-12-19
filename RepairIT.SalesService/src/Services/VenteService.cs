@@ -1,11 +1,14 @@
+using System.Net;
 using Microsoft.EntityFrameworkCore;
 using RepairIT.SalesService.Data;
 using RepairIT.Shared.Dtos;
+using RepairIT.Shared.Exceptions;
+using RepairIT.Shared.Extensions;
 using RepairIT.Shared.Models;
 
 namespace RepairIT.SalesService.Services;
 
-public class VenteService(SalesDbContext context) : IVenteService
+public class VenteService(SalesDbContext context, IHttpClientFactory httpClientFactory) : IVenteService
 {
     /*
      * Renvoie l'historique des ventes, les plus récentes en premier
@@ -62,17 +65,43 @@ public class VenteService(SalesDbContext context) : IVenteService
         context.Ventes.FirstOrDefaultAsync(v => v.Id == id);
 
     /*
-     * Enregistre une nouvelle vente, le montant est calculé à partir de la quantité et du prix unitaire
+     * Enregistre une nouvelle vente après avoir vérifié que le client, l'ordinateur et l'utilisateur existent
+     * et que le stock suffit. Le prix unitaire est celui du catalogue et la quantité vendue est retirée du stock
      * @param VenteRequest requete : les infos de la vente
      * @return Task<Vente> : la vente enregistrée
+     * @throws ClientNonTrouveException : si le client n'existe pas
+     * @throws OrdinateurNonTrouveException : si l'ordinateur n'existe pas
+     * @throws UtilisateurNonTrouveException : si l'utilisateur n'existe pas
+     * @throws StockInsuffisantException : si le stock est inférieur à la quantité demandée
+     * @throws HttpRequestException : si un service distant est indisponible
      */
     public async Task<Vente> EnregistrerVenteAsync(VenteRequest requete)
     {
+        var client = httpClientFactory.CreateClient("CustomerService").ExisteAsync($"api/clients/{requete.ClientId}");
+        var ordinateur = httpClientFactory.CreateClient("CatalogService").ObtenirAsync<Ordinateur>($"api/ordinateurs/{requete.OrdinateurId}");
+        var utilisateur = httpClientFactory.CreateClient("UserService").ExisteAsync($"api/utilisateurs/{requete.UtilisateurId}");
+        await Task.WhenAll(client, ordinateur, utilisateur);
+
+        if (!client.Result)
+        {
+            throw new ClientNonTrouveException(requete.ClientId);
+        }
+        if (ordinateur.Result is null)
+        {
+            throw new OrdinateurNonTrouveException(requete.OrdinateurId);
+        }
+        if (!utilisateur.Result)
+        {
+            throw new UtilisateurNonTrouveException(requete.UtilisateurId);
+        }
+        await RetirerStockAsync(ordinateur.Result, requete.Quantite);
+
+        var prixUnitaire = ordinateur.Result.Prix;
         var vente = new Vente
         {
             Quantite = requete.Quantite,
-            PrixUnitaire = requete.PrixUnitaire,
-            Montant = requete.Quantite * requete.PrixUnitaire,
+            PrixUnitaire = prixUnitaire,
+            Montant = requete.Quantite * prixUnitaire,
             ClientId = requete.ClientId,
             OrdinateurId = requete.OrdinateurId,
             UtilisateurId = requete.UtilisateurId,
@@ -81,6 +110,29 @@ public class VenteService(SalesDbContext context) : IVenteService
         context.Ventes.Add(vente);
         await context.SaveChangesAsync();
         return vente;
+    }
+
+    /*
+     * Vérifie le stock d'un ordinateur puis demande au CatalogService d'en retirer la quantité vendue
+     * @param Ordinateur ordinateur : l'ordinateur vendu, tel que renvoyé par le CatalogService
+     * @param int quantite : la quantité vendue
+     * @throws StockInsuffisantException : si le stock est inférieur à la quantité
+     * @throws HttpRequestException : si le CatalogService est indisponible ou renvoie une autre erreur
+     */
+    private async Task RetirerStockAsync(Ordinateur ordinateur, int quantite)
+    {
+        if (ordinateur.QuantiteEnStock < quantite)
+        {
+            throw new StockInsuffisantException(ordinateur.Id, quantite, ordinateur.QuantiteEnStock);
+        }
+        var reponse = await httpClientFactory.CreateClient("CatalogService")
+            .PutAsJsonAsync($"api/ordinateurs/{ordinateur.Id}/stock", new RetirerStockRequest { Quantite = quantite });
+        // 400 : le stock a changé entre la lecture et le retrait (autre vente en parallèle)
+        if (reponse.StatusCode == HttpStatusCode.BadRequest)
+        {
+            throw new StockInsuffisantException(ordinateur.Id, quantite, ordinateur.QuantiteEnStock);
+        }
+        reponse.EnsureSuccessStatusCode();
     }
 
     /*

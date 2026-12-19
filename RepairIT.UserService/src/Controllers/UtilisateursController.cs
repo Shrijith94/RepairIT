@@ -16,9 +16,9 @@ public class UtilisateursController(IUtilisateurService service, ILogger<Utilisa
     [HttpGet]
     public async Task<ActionResult<List<Utilisateur>>> ObtenirUtilisateurs()
     {
-        logger.LogInformation("GET - api/utilisateurs/ - Récupération de tous les utilisateurs");
-        return StatusCode(200, await service.ObtenirUtilisateursAsync());
-    } 
+        logger.LogInformation("GET - api/utilisateurs - Récupération de tous les utilisateurs");
+        return Ok(await service.ObtenirUtilisateursAsync());
+    }
 
     /*
      * GET api/utilisateurs/{id} : renvoie un utilisateur
@@ -29,13 +29,13 @@ public class UtilisateursController(IUtilisateurService service, ILogger<Utilisa
     public async Task<ActionResult<Utilisateur>> ObtenirUtilisateur(int id)
     {
         var utilisateur = await service.ObtenirUtilisateurAsync(id);
-        if(utilisateur is null)
+        if (utilisateur is null)
         {
-            logger.LogWarning("GET - api/utilisateurs/"+ id +" - Utilisateur non trouvé");
-            return StatusCode(404, new { message = "Utilisateur introuvable" });
+            logger.LogWarning("GET - api/utilisateurs/{Id} - Utilisateur non trouvé", id);
+            return NotFound(new { message = "Utilisateur introuvable" });
         }
-        logger.LogInformation("GET - api/utilisateurs/"+ id +" - Récupération de l'utilisateur " + id);
-        return StatusCode(200, new { utilisateur });
+        logger.LogInformation("GET - api/utilisateurs/{Id} - Récupération de l'utilisateur", id);
+        return Ok(utilisateur);
     }
 
     /*
@@ -47,7 +47,7 @@ public class UtilisateursController(IUtilisateurService service, ILogger<Utilisa
     public async Task<ActionResult<Utilisateur>> CreerUtilisateur(CreerUtilisateurRequest requete)
     {
         var utilisateur = await service.CreerUtilisateurAsync(requete);
-        logger.LogInformation("POST - api/utilisateurs/ - Création d'un nouvel utilisateur");
-        return StatusCode(201, new { message = "Utilisateur créé avec succès", utilisateur });
+        logger.LogInformation("POST - api/utilisateurs - Création de l'utilisateur {Id}", utilisateur.Id);
+        return CreatedAtAction(nameof(ObtenirUtilisateur), new { id = utilisateur.Id }, utilisateur);
     }
 }

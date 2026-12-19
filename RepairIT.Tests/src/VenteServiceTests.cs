@@ -1,9 +1,12 @@
+using System.Net;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using RepairIT.SalesService.Data;
 using RepairIT.SalesService.Services;
 using RepairIT.Shared.Dtos;
+using RepairIT.Shared.Exceptions;
 using RepairIT.Shared.Models;
+using RepairIT.Tests.Fakes;
 
 namespace RepairIT.Tests;
 
@@ -17,22 +20,33 @@ public class VenteServiceTests
     private readonly VenteRequest _deuxPortables = new()
     {
         Quantite = 2,
-        PrixUnitaire = 489.50m,
         ClientId = 1,
         OrdinateurId = 3,
         UtilisateurId = 2
     };
 
+    private readonly FauxHttpMessageHandler _handler = new();
+
     public VenteServiceTests()
     {
-        _service = new VenteService(_context);
+        _handler.Repondre("api/ordinateurs/3", OrdinateurEnStock(prix: 489.50m, quantiteEnStock: 8));
+        _service = new VenteService(_context, new FausseHttpClientFactory(_handler));
     }
+
+    private static Ordinateur OrdinateurEnStock(decimal prix, int quantiteEnStock) => new()
+    {
+        Id = 3,
+        Nom = "HP EliteDesk 800",
+        Prix = prix,
+        QuantiteEnStock = quantiteEnStock
+    };
 
     [Fact]
     public async Task EnregistrerUneVenteCalculeLeMontant()
     {
         var vente = await _service.EnregistrerVenteAsync(_deuxPortables);
 
+        vente.PrixUnitaire.Should().Be(489.50m);
         vente.Montant.Should().Be(979m);
         vente.DateVente.Kind.Should().Be(DateTimeKind.Utc);
         (await _service.ObtenirVenteAsync(vente.Id)).Should().BeEquivalentTo(_deuxPortables);
@@ -102,4 +116,77 @@ public class VenteServiceTests
         OrdinateurId = 1,
         UtilisateurId = 1
     };
+
+    [Fact]
+    public async Task OnNePeutPasEnregistrerUneVenteSiLeClientNExistePas()
+    {
+        _handler.Introuvable("api/clients/1");
+
+        var enregistrer = () => _service.EnregistrerVenteAsync(_deuxPortables);
+
+        await enregistrer.Should().ThrowAsync<ClientNonTrouveException>().WithMessage("Le client 1 n'existe pas");
+    }
+
+    [Fact]
+    public async Task OnNePeutPasEnregistrerUneVenteSiLOrdinateurNExistePas()
+    {
+        _handler.Introuvable("api/ordinateurs/3");
+
+        var enregistrer = () => _service.EnregistrerVenteAsync(_deuxPortables);
+
+        await enregistrer.Should().ThrowAsync<OrdinateurNonTrouveException>().WithMessage("L'ordinateur 3 n'existe pas");
+    }
+
+    [Fact]
+    public async Task OnNePeutPasEnregistrerUneVenteSiLUtilisateurNExistePas()
+    {
+        _handler.Introuvable("api/utilisateurs/2");
+
+        var enregistrer = () => _service.EnregistrerVenteAsync(_deuxPortables);
+
+        await enregistrer.Should().ThrowAsync<UtilisateurNonTrouveException>().WithMessage("L'utilisateur 2 n'existe pas");
+    }
+
+    [Fact]
+    public async Task EnregistrerUneVenteUtiliseLePrixDuCatalogue()
+    {
+        _handler.Repondre("api/ordinateurs/3", OrdinateurEnStock(prix: 1000m, quantiteEnStock: 8));
+
+        var vente = await _service.EnregistrerVenteAsync(_deuxPortables);
+
+        vente.PrixUnitaire.Should().Be(1000m);
+        vente.Montant.Should().Be(2000m);
+    }
+
+    [Fact]
+    public async Task EnregistrerUneVenteRetireLaQuantiteDuStock()
+    {
+        await _service.EnregistrerVenteAsync(_deuxPortables);
+
+        _handler.Requetes.Should().Contain("PUT api/ordinateurs/3/stock");
+    }
+
+    [Fact]
+    public async Task OnNePeutPasVendrePlusQueLeStock()
+    {
+        _handler.Repondre("api/ordinateurs/3", OrdinateurEnStock(prix: 489.50m, quantiteEnStock: 1));
+
+        var enregistrer = () => _service.EnregistrerVenteAsync(_deuxPortables);
+
+        await enregistrer.Should().ThrowAsync<StockInsuffisantException>()
+            .WithMessage("Stock insuffisant pour l'ordinateur 3 : 2 demandé(s), 1 en stock");
+        _handler.Requetes.Should().NotContain("PUT api/ordinateurs/3/stock");
+        _context.Ventes.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task OnNeVendPasSiLeCatalogueRefuseLeRetraitDuStock()
+    {
+        _handler.Repondre("api/ordinateurs/3/stock", null, HttpStatusCode.BadRequest);
+
+        var enregistrer = () => _service.EnregistrerVenteAsync(_deuxPortables);
+
+        await enregistrer.Should().ThrowAsync<StockInsuffisantException>();
+        _context.Ventes.Should().BeEmpty();
+    }
 }

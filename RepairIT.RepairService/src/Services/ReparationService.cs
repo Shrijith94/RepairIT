@@ -1,9 +1,9 @@
-using System.Net;
 using Microsoft.EntityFrameworkCore;
 using RepairIT.RepairService.Data;
 using RepairIT.Shared.Dtos;
 using RepairIT.Shared.Enums;
 using RepairIT.Shared.Exceptions;
+using RepairIT.Shared.Extensions;
 using RepairIT.Shared.Models;
 
 namespace RepairIT.RepairService.Services;
@@ -36,9 +36,9 @@ public class ReparationService(RepairDbContext context, IHttpClientFactory httpC
      */
     public async Task<Reparation> EnregistrerReparationAsync(ReparationRequest requete)
     {
-        var client = ExisteAsync("CustomerService", $"api/clients/{requete.ClientId}");
-        var ordinateur = ExisteAsync("CatalogService", $"api/ordinateurs/{requete.OrdinateurId}");
-        var utilisateur = ExisteAsync("UserService", $"api/utilisateurs/{requete.UtilisateurId}");
+        var client = httpClientFactory.CreateClient("CustomerService").ExisteAsync($"api/clients/{requete.ClientId}");
+        var ordinateur = httpClientFactory.CreateClient("CatalogService").ExisteAsync($"api/ordinateurs/{requete.OrdinateurId}");
+        var utilisateur = httpClientFactory.CreateClient("UserService").ExisteAsync($"api/utilisateurs/{requete.UtilisateurId}");
         await Task.WhenAll(client, ordinateur, utilisateur);
 
         if (!client.Result)
@@ -122,22 +122,4 @@ public class ReparationService(RepairDbContext context, IHttpClientFactory httpC
      */
     private static bool EstFinie(Reparation reparation) =>
         reparation.Statut is StatutReparation.Termine or StatutReparation.Livre or StatutReparation.Annule;
-
-    /*
-     * Indique si une ressource existe dans un autre service
-     * @param string service : le nom du HttpClient
-     * @param string url : l'URL relative de la ressource
-     * @return Task<bool> : true si le service répond 200, false s'il répond 404
-     * @throws HttpRequestException : si le service est indisponible ou renvoie une autre erreur
-     */
-    private async Task<bool> ExisteAsync(string service, string url)
-    {
-        var reponse = await httpClientFactory.CreateClient(service).GetAsync(url);
-        if (reponse.StatusCode == HttpStatusCode.NotFound)
-        {
-            return false;
-        }
-        reponse.EnsureSuccessStatusCode();
-        return true;
-    }
 }

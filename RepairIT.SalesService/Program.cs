@@ -13,6 +13,11 @@ builder.Services.AddDbContext<SalesDbContext>(options =>
         builder.Configuration.GetConnectionString("SalesDb"),
         npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory_Sales")));
 
+var services = builder.Configuration.GetSection(ServicesOptions.Section).Get<ServicesOptions>()!;
+builder.Services.AddHttpClient("UserService", c => c.BaseAddress = new Uri(services.UserService));
+builder.Services.AddHttpClient("CustomerService", c => c.BaseAddress = new Uri(services.CustomerService));
+builder.Services.AddHttpClient("CatalogService", c => c.BaseAddress = new Uri(services.CatalogService));
+
 builder.Services.AddScoped<SalesDbInitializer>();
 builder.Services.AddScoped<IVenteService, VenteService>();
 builder.Services.AddScoped<IStatistiquesVenteService, StatistiquesVenteService>();
