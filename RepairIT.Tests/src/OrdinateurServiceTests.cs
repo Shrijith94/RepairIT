@@ -4,6 +4,7 @@ using RepairIT.CatalogService.Data;
 using RepairIT.CatalogService.Services;
 using RepairIT.Shared.Dtos;
 using RepairIT.Shared.Enums;
+using RepairIT.Shared.Exceptions;
 
 namespace RepairIT.Tests;
 
@@ -119,5 +120,49 @@ public class OrdinateurServiceTests
 
         var resultat = await _service.ObtenirOrdinateurAsync(42);
         resultat.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task RetirerStockDiminueLaQuantiteEnStock()
+    {
+        var ordinateur = await _service.CreerOrdinateurAsync(CreerRequeteOrdinateur());
+        var stockInitial = ordinateur.QuantiteEnStock;
+
+        var resultat = await _service.RetirerStockAsync(ordinateur.Id, 2);
+
+        resultat!.QuantiteEnStock.Should().Be(stockInitial - 2);
+    }
+
+    [Fact]
+    public async Task OnNePeutPasRetirerPlusQueLeStock()
+    {
+        var ordinateur = await _service.CreerOrdinateurAsync(CreerRequeteOrdinateur());
+
+        var retirer = () => _service.RetirerStockAsync(ordinateur.Id, ordinateur.QuantiteEnStock + 1);
+
+        await retirer.Should().ThrowAsync<StockInsuffisantException>();
+    }
+
+    [Fact]
+    public async Task RetirerStockRetourneNullSiLOrdinateurNExistePas()
+    {
+        (await _service.RetirerStockAsync(42, 1)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task AjouterStockAugmenteLaQuantiteEnStock()
+    {
+        var ordinateur = await _service.CreerOrdinateurAsync(CreerRequeteOrdinateur());
+        var stockInitial = ordinateur.QuantiteEnStock;
+
+        var resultat = await _service.AjouterStockAsync(ordinateur.Id, 3);
+
+        resultat!.QuantiteEnStock.Should().Be(stockInitial + 3);
+    }
+
+    [Fact]
+    public async Task AjouterStockRetourneNullSiLOrdinateurNExistePas()
+    {
+        (await _service.AjouterStockAsync(42, 1)).Should().BeNull();
     }
 }

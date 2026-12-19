@@ -24,4 +24,5 @@ echo CatalogService : http://localhost:5234/swagger
 echo UserService    : http://localhost:5005/swagger
 echo CustomerService: http://localhost:5007/swagger
 echo RepairService  : http://localhost:5259/swagger
+echo SalesService   : http://localhost:5089/swagger
 echo Client Blazor  : http://localhost:5228

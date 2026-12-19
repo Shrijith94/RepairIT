@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using RepairIT.CatalogService.Data;
 using RepairIT.Shared.Dtos;
+using RepairIT.Shared.Exceptions;
 using RepairIT.Shared.Models;
 
 namespace RepairIT.CatalogService.Services;
@@ -71,6 +72,47 @@ public class OrdinateurService(CatalogDbContext context) : IOrdinateurService
             return true;
         }
         return false;
+    }
+
+    /*
+     * Retire une quantité du stock d'un ordinateur
+     * @param int id : l'identifiant de l'ordinateur
+     * @param int quantite : la quantité à retirer
+     * @return Task<Ordinateur?> : l'ordinateur avec son nouveau stock, ou null s'il n'existe pas
+     * @throws StockInsuffisantException : si le stock est inférieur à la quantité demandée
+     */
+    public async Task<Ordinateur?> RetirerStockAsync(int id, int quantite)
+    {
+        var ordinateur = await ObtenirOrdinateurAsync(id);
+        if (ordinateur is null)
+        {
+            return null;
+        }
+        if (ordinateur.QuantiteEnStock < quantite)
+        {
+            throw new StockInsuffisantException(id, quantite, ordinateur.QuantiteEnStock);
+        }
+        ordinateur.QuantiteEnStock -= quantite;
+        await context.SaveChangesAsync();
+        return ordinateur;
+    }
+
+    /*
+     * Ajoute une quantité au stock d'un ordinateur (réapprovisionnement ou annulation d'un retrait)
+     * @param int id : l'identifiant de l'ordinateur
+     * @param int quantite : la quantité à ajouter
+     * @return Task<Ordinateur?> : l'ordinateur avec son nouveau stock, ou null s'il n'existe pas
+     */
+    public async Task<Ordinateur?> AjouterStockAsync(int id, int quantite)
+    {
+        var ordinateur = await ObtenirOrdinateurAsync(id);
+        if (ordinateur is null)
+        {
+            return null;
+        }
+        ordinateur.QuantiteEnStock += quantite;
+        await context.SaveChangesAsync();
+        return ordinateur;
     }
 
     /*

@@ -1,6 +1,6 @@
-@RepairIT.SalesService_HostAddress = http://localhost:5089
+@SalesService_HostAddress = http://localhost:5089
 
-GET {{RepairIT.SalesService_HostAddress}}/weatherforecast/
+GET {{SalesService_HostAddress}}/api/ventes
 Accept: application/json
 
 ###

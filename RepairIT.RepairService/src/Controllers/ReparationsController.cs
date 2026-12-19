@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using RepairIT.RepairService.Services;
 using RepairIT.Shared.Dtos;
+using RepairIT.Shared.Exceptions;
 using RepairIT.Shared.Models;
 
 namespace RepairIT.RepairService.Controllers;
@@ -41,14 +42,29 @@ public class ReparationsController(IReparationService service, ILogger<Reparatio
     /*
      * POST api/reparations : enregistre une réparation
      * @param ReparationRequest requete : les infos de la réparation
-     * @return Task<ActionResult<Reparation>> : 201 avec la réparation, 400 si les infos sont invalides
+     * @return Task<ActionResult<Reparation>> : 201 avec la réparation, 400 si les infos sont invalides ou si le client,
+     *         l'ordinateur ou l'utilisateur n'existe pas, 503 si un service distant est indisponible
      */
     [HttpPost]
     public async Task<ActionResult<Reparation>> EnregistrerReparation(ReparationRequest requete)
     {
-        var reparation = await service.EnregistrerReparationAsync(requete);
-        logger.LogInformation("POST - api/reparations - Enregistrement de la réparation {Id}", reparation.Id);
-        return CreatedAtAction(nameof(ObtenirReparation), new { id = reparation.Id }, reparation);
+        try
+        {
+            var reparation = await service.EnregistrerReparationAsync(requete);
+            logger.LogInformation("POST - api/reparations - Enregistrement de la réparation {Id}", reparation.Id);
+            return CreatedAtAction(nameof(ObtenirReparation), new { id = reparation.Id }, reparation);
+        }
+        catch (RessourceNonTrouveeException e)
+        {
+            logger.LogWarning("POST - api/reparations - {Message}", e.Message);
+            return BadRequest(new { message = e.Message });
+        }
+        catch (HttpRequestException e)
+        {
+            logger.LogError(e, "POST - api/reparations - Service distant indisponible");
+            return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                new { message = "Un service est indisponible, réessayez plus tard" });
+        }
     }
 
     /*

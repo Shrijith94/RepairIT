@@ -2,11 +2,13 @@ using Microsoft.EntityFrameworkCore;
 using RepairIT.RepairService.Data;
 using RepairIT.Shared.Dtos;
 using RepairIT.Shared.Enums;
+using RepairIT.Shared.Exceptions;
+using RepairIT.Shared.Extensions;
 using RepairIT.Shared.Models;
 
 namespace RepairIT.RepairService.Services;
 
-public class ReparationService(RepairDbContext context) : IReparationService
+public class ReparationService(RepairDbContext context, IHttpClientFactory httpClientFactory) : IReparationService
 {
     /*
      * Renvoie toutes les réparations, les plus récentes en premier
@@ -24,12 +26,34 @@ public class ReparationService(RepairDbContext context) : IReparationService
         context.Reparations.FirstOrDefaultAsync(r => r.Id == id);
 
     /*
-     * enregistre une nouvelle réparation
+     * enregistre une nouvelle réparation après avoir vérifié que le client, l'ordinateur et l'utilisateur existent
      * @param ReparationRequest requete : les infos de la réparation
      * @return Task<Reparation> : la réparation enregistrée
+     * @throws ClientNonTrouveException : si le client n'existe pas
+     * @throws OrdinateurNonTrouveException : si l'ordinateur n'existe pas
+     * @throws UtilisateurNonTrouveException : si l'utilisateur n'existe pas
+     * @throws HttpRequestException : si un service distant est indisponible
      */
     public async Task<Reparation> EnregistrerReparationAsync(ReparationRequest requete)
     {
+        var client = httpClientFactory.CreateClient("CustomerService").ExisteAsync($"api/clients/{requete.ClientId}");
+        var ordinateur = httpClientFactory.CreateClient("CatalogService").ExisteAsync($"api/ordinateurs/{requete.OrdinateurId}");
+        var utilisateur = httpClientFactory.CreateClient("UserService").ExisteAsync($"api/utilisateurs/{requete.UtilisateurId}");
+        await Task.WhenAll(client, ordinateur, utilisateur);
+
+        if (!client.Result)
+        {
+            throw new ClientNonTrouveException(requete.ClientId);
+        }
+        if (!ordinateur.Result)
+        {
+            throw new OrdinateurNonTrouveException(requete.OrdinateurId);
+        }
+        if (!utilisateur.Result)
+        {
+            throw new UtilisateurNonTrouveException(requete.UtilisateurId);
+        }
+
         var reparation = new Reparation
         {
             Type = requete.Type,

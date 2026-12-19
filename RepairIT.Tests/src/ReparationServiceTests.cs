@@ -4,12 +4,22 @@ using RepairIT.RepairService.Data;
 using RepairIT.RepairService.Services;
 using RepairIT.Shared.Dtos;
 using RepairIT.Shared.Enums;
+using RepairIT.Shared.Exceptions;
+using RepairIT.Tests.Fakes;
 
 namespace RepairIT.Tests;
 public class ReparationServiceTests
 {
-    private readonly ReparationService _service = new(new RepairDbContext(
-        new DbContextOptionsBuilder<RepairDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options));
+    private readonly FauxHttpMessageHandler _handler = new();
+    private readonly ReparationService _service;
+
+    public ReparationServiceTests()
+    {
+        _service = new ReparationService(
+            new RepairDbContext(new DbContextOptionsBuilder<RepairDbContext>()
+                .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options),
+            new FausseHttpClientFactory(_handler));
+    }
 
     private readonly ReparationRequest _ecran = new()
     {
@@ -93,5 +103,35 @@ public class ReparationServiceTests
     public async Task ArchiverUneReparationQuiNExistePas()
     {
         (await _service.ArchiverReparationAsync(42)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task OnNePeutPasEnregistrerUneReparationSiLeClientNExistePas()
+    {
+        _handler.Introuvable("api/clients/1");
+
+        var enregistrer = () => _service.EnregistrerReparationAsync(_ecran);
+
+        await enregistrer.Should().ThrowAsync<ClientNonTrouveException>().WithMessage("Le client 1 n'existe pas");
+    }
+
+    [Fact]
+    public async Task OnNePeutPasEnregistrerUneReparationSiLOrdinateurNExistePas()
+    {
+        _handler.Introuvable("api/ordinateurs/3");
+
+        var enregistrer = () => _service.EnregistrerReparationAsync(_ecran);
+
+        await enregistrer.Should().ThrowAsync<OrdinateurNonTrouveException>().WithMessage("L'ordinateur 3 n'existe pas");
+    }
+
+    [Fact]
+    public async Task OnNePeutPasEnregistrerUneReparationSiLUtilisateurNExistePas()
+    {
+        _handler.Introuvable("api/utilisateurs/1");
+
+        var enregistrer = () => _service.EnregistrerReparationAsync(_ecran);
+
+        await enregistrer.Should().ThrowAsync<UtilisateurNonTrouveException>().WithMessage("L'utilisateur 1 n'existe pas");
     }
 }
